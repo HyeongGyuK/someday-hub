@@ -17,6 +17,7 @@ const S = {
   videos:   { label:'연습영상', sort:'date', desc:true, drive:true, hidden:['src','web','notion'], fields:[['date','날짜','date'],['title','제목','text'],['url','영상 링크 (드라이브·유튜브)','url'],['numbers','관련 넘버 (예: 4, 7 — 악보·음악에 연결돼요)','text'],['marks',`구간 메모 (한 줄에 하나씩, 예: 2:30 ${EX.mark || '등장'})`,'textarea']] },
   staging:  { label:'동선·대본', custom:true, fields:[] },
   practice: { label:'대사 연습', custom:true, fields:[] },
+  cues:     { label:'큐시트', custom:true, hideTab:true, fields:[] },
   cast:     { label:'캐스팅', sort:'no', fields:[['no','순서','text'],['role','배역','text'],['a',(SHOW.castCols || {}).a || 'A팀','text'],['b',(SHOW.castCols || {}).b || 'B팀','text'],['c',(SHOW.castCols || {}).c || 'C팀','text'],['all','전 팀 공통 (팀 구분 없을 때)','text'],['note','비고','text']] },
   shows:    { label:'공연일정', sort:'date', table:true, fields:[['date','날짜','date'],['time','시간','time'],['venue','장소','text'],['note','메모','text']] },
   feedback: { label:'건의함', hideTab:true, sort:'date', desc:true, hidden:['at'], fields:[['kind','종류','select:문제 신고|건의|질문'],['title','제목 (예: 아이폰에서 녹음이 안 돼요)','text'],['body','자세히 (어느 화면에서, 무엇을 눌렀더니 어떻게 됐는지)','textarea'],['who','이름','text'],['device','기기 (예: 아이폰 15 사파리)','text'],['status','처리','select:접수|확인 중|해결'],['date','날짜','date']] },
@@ -27,7 +28,8 @@ const S = {
 const SETTINGS = { label:'기본 정보', fields:[['venue','연습실 이름','text'],['director','팀 · 연출','text'],['map','지도 링크','url'],['folder','팀 공용 드라이브 폴더 링크','url'],['m_label','D-day 항목 이름 (예: 중간 점검)','text'],['m_date','D-day 항목 날짜','date']] };
 const PRIVATE  = { label:'비공개 정보 (팀원만 보임)', fields:[['door','연습실 비밀번호','text'],['memo','기타 메모','textarea']] };
 const STAGING_V = 3;  // staging.html을 바꿔 올릴 때 숫자를 올려주세요
-const PRACTICE_V = 19;
+const PRACTICE_V = 20;
+const CUES_V = 1;    // cuesheet.html을 바꿔 올릴 때 숫자를 올려주세요
 const MUSIC_V = 4;   // music.html을 바꿔 올릴 때 숫자를 올려주세요 // practice.html을 바꿔 올릴 때 숫자를 올려주세요
 const TABS = [['home','홈'], ...Object.entries(S).filter(([k,v]) => !v.hideTab).map(([k,v]) => [k, v.label])];
 
@@ -130,7 +132,7 @@ function renderHome() {
   $('#scoreMeta').textContent = SHOW.musicMeta || `${Object.keys(NUMS).length}곡 · AR · MR`;
   $('#videoMeta').textContent = `${of('videos').length}개 · 날짜별 아카이브`;
   const sd = of('showday').length;
-  const idx = [['▦','연습 일정',`${up.length}회 예정`,'schedule'],['✎','연습노트',`${of('notes').length}개${newNotes().length ? ` · 새 글 ${newNotes().length}` : ''}`,'notes'],['◫','동선 · 대본',SHOW.stagingLabel || '정리본','staging'],['🎤','대사 연습','상대역 읽어주기 · 채점 · 녹음','practice'],['♙','캐스팅 표',`배역 ${of('cast').length}개 · A/B/C팀`,'cast'],['▤','공연 · 정기일정',shows.map(x=>fmt(x.data.date).replace(/\(.\)/,'')).join(' · ')||'—','shows'],['✓','공연 당일 시트',sd ? `${sd}개 항목` : '콜타임 · 의상 · 소품','showday'],['⚿','정보 · 링크',`${of('info').length}개`,'info'],['💬','건의함 · 문제 신고',`${of('feedback').filter(x => x.data.status !== '해결').length}건 처리 중`,'feedback'],['🎞','공연 기록',of('archive').length ? `${of('archive').length}개 · 사진 · 커튼콜 · 후기` : '공연 후 사진 · 후기 모아두기','archive'],['🕘','변경 기록','누가 무엇을 고쳤는지','log']];
+  const idx = [['▦','연습 일정',`${up.length}회 예정`,'schedule'],['✎','연습노트',`${of('notes').length}개${newNotes().length ? ` · 새 글 ${newNotes().length}` : ''}`,'notes'],['◫','동선 · 대본',SHOW.stagingLabel || '정리본','staging'],['🎤','대사 연습','상대역 읽어주기 · 채점 · 녹음','practice'],['♙','캐스팅 표',`배역 ${of('cast').length}개 · A/B/C팀`,'cast'],['▤','공연 · 정기일정',shows.map(x=>fmt(x.data.date).replace(/\(.\)/,'')).join(' · ')||'—','shows'],['🎛','음향·조명 큐시트','노래·음향·조명 순서 · 진행 모드','cues'],['✓','공연 당일 시트',sd ? `${sd}개 항목` : '콜타임 · 의상 · 소품','showday'],['⚿','정보 · 링크',`${of('info').length}개`,'info'],['💬','건의함 · 문제 신고',`${of('feedback').filter(x => x.data.status !== '해결').length}건 처리 중`,'feedback'],['🎞','공연 기록',of('archive').length ? `${of('archive').length}개 · 사진 · 커튼콜 · 후기` : '공연 후 사진 · 후기 모아두기','archive'],['🕘','변경 기록','누가 무엇을 고쳤는지','log']];
   $('#index').innerHTML = idx.map(([i,n,m,h],k) => `<a class="item${k===idx.length-1&&idx.length%2?' full':''}" ${h === 'log' ? 'href="#" data-act="changelog"' : `href="#${h}"`}><span class="ic">${i}</span><b>${n}</b><small>${esc(m)}</small><small>→</small></a>`).join('');
 
   $('#venue').textContent = st.venue || '연습실 이름';
@@ -469,7 +471,11 @@ const EMBED = {
     <div class="page-hd"><h1>대사 연습<small>정리본 대본으로 상대역과 맞춰보기</small></h1>
       <a class="pbtn l" href="practice.html" target="_blank" rel="noopener">↗ 새 창으로 크게 보기</a></div>
     <p class="blank" style="font-size:12.5px;margin:6px 0 0">마이크·녹음은 새 창에서 더 잘 돼요. 위장(ESC)은 연습 화면을 한 번 누른 뒤에 동작해요.</p>
-    <iframe class="staging" data-sec="practice" src="practice.html?v=${PRACTICE_V}" title="대사 연습 파트너" allow="microphone; autoplay; display-capture"></iframe>`
+    <iframe class="staging" data-sec="practice" src="practice.html?v=${PRACTICE_V}" title="대사 연습 파트너" allow="microphone; autoplay; display-capture"></iframe>`,
+  cues: () => `
+    <div class="page-hd"><h1>음향·조명 큐시트<small>정리본에서 자동으로 만든 노래·음향·조명 순서</small></h1>
+      <a class="pbtn l" href="cuesheet.html" target="_blank" rel="noopener">↗ 새 창으로 크게 보기</a></div>
+    <iframe class="staging" data-sec="cues" src="cuesheet.html?v=${CUES_V}" title="음향·조명 큐시트"></iframe>`
 };
 // ---- 동선·대본: 팀 공유본 ----
 const stgIdb = () => new Promise((res, rej) => { const r = indexedDB.open(SP + 'kb-staging', 1); r.onupgradeneeded = () => r.result.createObjectStore('s'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
@@ -582,7 +588,7 @@ function renderScore(sub) {
   if (fr) { $('#scoreLinks').innerHTML = links; if (sub) try { fr.contentWindow.location.hash = 'm=' + sub; } catch (e) {} return; }
   $('#page').innerHTML = `
     <div class="page-hd"><h1>${esc(SHOW.musicLabel || '음악')}<small>${esc(SHOW.musicSub || '넘버별 AR · MR')}</small></h1>
-      <a class="pbtn l" href="music.html" target="_blank" rel="noopener">↗ 새 창으로 크게 보기</a></div>
+      <a class="pbtn l" href="#cues">🎛 큐시트</a><a class="pbtn l" href="music.html" target="_blank" rel="noopener">↗ 새 창으로 크게 보기</a></div>
     <iframe class="staging" data-sec="score" src="music.html?v=${MUSIC_V}${sub ? '#m=' + sub : ''}" title="${esc(SHOW.musicLabel || '음악')}" allow="autoplay"></iframe>
     <div id="scoreLinks">${links}</div>`;
 }

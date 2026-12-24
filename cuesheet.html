@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>큐시트</title>
+<style>
+:root{--ink:#1d1d1f;--sub:#6e6e73;--line:#e5e5ea;--bg:#f5f5f7;--card:#fff;--song:#7c3aed;--snd:#1c7ed6;--lit:#d9480f}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.5;word-break:keep-all;padding-bottom:90px}
+button,input{font:inherit;color:inherit}
+.wrap{max-width:860px;margin:0 auto;padding:14px 12px}
+h1{font-size:20px;margin:0}h1 small{display:block;font-size:12.5px;color:var(--sub);font-weight:400;margin-top:2px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:12px 0}
+.seg{display:inline-flex;background:#e9e9ee;border-radius:11px;padding:3px}
+.seg button{border:0;background:none;padding:6px 11px;border-radius:9px;cursor:pointer;font-size:13.5px}
+.seg button[aria-pressed="true"]{background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.1);font-weight:700}
+.search{flex:1;min-width:150px;border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:#fff}
+.btn{border:1px solid var(--line);background:#fff;border-radius:12px;padding:8px 13px;cursor:pointer;font-size:14px;white-space:nowrap}
+.btn.dark{background:#1d1d1f;color:#fff;border-color:#1d1d1f}
+.stat{font-size:12.5px;color:var(--sub)}
+.box{background:#fff6ea;border:1px solid #f3dcc0;color:#7a3b10;border-radius:12px;padding:8px 12px;font-size:13px;margin:0 0 10px}
+.box b{font-weight:700}
+.scene{font-weight:800;font-size:13.5px;margin:16px 2px 6px;color:var(--sub)}
+.row{display:grid;grid-template-columns:42px 1fr;gap:4px 10px;background:var(--card);border:1px solid var(--line);border-left:5px solid var(--line);border-radius:12px;padding:9px 12px;margin:0 0 6px;cursor:pointer}
+.row.song{border-left-color:var(--song)}.row.sound{border-left-color:var(--snd)}.row.light{border-left-color:var(--lit)}
+.row .no{font-family:ui-monospace,Menlo,monospace;font-weight:800;font-size:13px;color:var(--sub);padding-top:2px}
+.row .cue{font-size:13px;color:var(--sub)}
+.row .cue b{color:var(--ink)}
+.row .cue .set{color:#7a3b10;font-weight:700}
+.row .act{font-weight:700}
+.row .act .k{display:inline-block;font-size:11.5px;font-weight:700;border-radius:999px;padding:0 7px;margin-right:6px;vertical-align:1px;color:#fff}
+.k.song{background:var(--song)}.k.sound{background:var(--snd)}.k.light{background:var(--lit)}
+.row.cur{outline:3px solid #ffd43b;outline-offset:1px}
+.row.done{opacity:.45}
+.empty{color:var(--sub);text-align:center;padding:30px 0}
+/* 진행 모드 */
+.run{position:fixed;inset:0;background:#111;color:#eee;display:none;flex-direction:column;z-index:10}
+.run.on{display:flex}
+.run .top{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;font-size:13px;color:#aaa}
+.run .top button{background:#333;color:#eee;border:0;border-radius:10px;padding:6px 12px}
+.run .now{flex:1;display:flex;flex-direction:column;justify-content:center;padding:0 18px;gap:12px}
+.run .lbl{font-size:12px;color:#888;letter-spacing:.05em}
+.run .big{font-size:26px;font-weight:800;line-height:1.35}
+.run .q{font-size:19px;color:#ffd43b;font-weight:700;line-height:1.4}
+.run .nx{font-size:14px;color:#aaa;border-top:1px solid #333;padding-top:12px}
+.run .ctl{display:grid;grid-template-columns:1fr 2fr;gap:10px;padding:12px 14px calc(14px + env(safe-area-inset-bottom))}
+.run .ctl button{border:0;border-radius:16px;padding:18px;font-size:18px;font-weight:800}
+.run .ctl .p{background:#333;color:#eee}.run .ctl .n{background:#ffd43b;color:#111}
+@media print{
+  body{background:#fff;padding:0;font-size:11pt}.bar,.noprint,.run{display:none!important}
+  .row{break-inside:avoid;border-radius:0;border:0;border-bottom:1px solid #ccc;border-left:4px solid #999;margin:0;padding:4px 8px}
+  .row.cur{outline:0}.row.done{opacity:1}
+  .scene{margin:10px 0 2px;color:#000}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="ttl">음향·조명 큐시트<small id="src">정리본을 불러오는 중…</small></h1>
+  <div class="bar">
+    <div class="seg" id="kinds"><button data-k="" aria-pressed="true">전체</button><button data-k="song">🎵 노래</button><button data-k="sound">🔊 음향</button><button data-k="light">💡 조명</button></div>
+    <input class="search" id="q" type="search" placeholder="찾기 (대사, 넘버, 장면)">
+    <button class="btn dark" id="runBtn">▶ 진행 모드</button>
+    <button class="btn" id="printBtn">🖨 인쇄</button>
+  </div>
+  <p class="stat noprint">동선·대본 정리본에서 자동으로 만든 목록이에요. <b>🎯 표시</b>는 정해진 큐대사, 나머지 큐는 바로 앞 대사를 보여줘요. 정리본이 바뀌면 이 목록도 같이 바뀌어요.</p>
+  <div id="etc"></div>
+  <div id="list"><div class="empty">불러오는 중…</div></div>
+</div>
+<div class="run" id="run">
+  <div class="top"><span id="rPos"></span><button id="rClose">닫기 ✕</button></div>
+  <div class="now">
+    <div class="lbl" id="rScene"></div>
+    <div><div class="lbl">큐</div><div class="q" id="rCue"></div></div>
+    <div><div class="lbl">할 일</div><div class="big" id="rAct"></div></div>
+    <div class="nx" id="rNext"></div>
+  </div>
+  <div class="ctl"><button class="p" id="rPrev">◀ 이전</button><button class="n" id="rNextBtn">다음 ▶</button></div>
+</div>
+<script src="show.js"></script>
+<script src="config.js"></script>
+<script src="scriptlib.js"></script>
+<script>
+{
+'use strict';
+const SHOW = window.SHOW || {}, SP = SHOW.store || '', C = window.HUB_CONFIG || {};
+const CLOUD = C.scriptUrl || '';
+const el = id => document.getElementById(id);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(SP + 'cue-' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(SP + 'cue-' + k, JSON.stringify(v)); } catch (e) {} }
+};
+document.title = `큐시트 · ${SHOW.name || ''}`;
+el('ttl').firstChild.textContent = `${SHOW.en || SHOW.name || ''} 음향·조명 큐시트`;
+
+const CUES = (SHOW.music && SHOW.music.cues) || {}, ETC = (SHOW.music && SHOW.music.etcCues) || [];
+const LIGHT = /조명|암전|블랙\s*아웃|핀\s*(?:조명|라이트)?|스포트|라이트|전환/;
+const SOUND = /음악|BGM|효과음|(?:음악|파도|갈매기|알람|효과|띵|벨|빗|천둥|박수|총)\s*소리|반주|알람|진동|벨소리|띵|전화(?:가)?\s*(?:울|온|와|걸려)|파도|갈매기|천둥/i;
+const code = n => 'M' + ((SHOW.music || {}).pad ? String(n).padStart(2, '0') : n);
+const norm = s => String(s || '').replace(/[^0-9a-zA-Z가-힣]/g, '');
+
+// 정리본: 팀 공유본(☁️)이 더 최신이면 그걸로
+async function loadState() {
+  let file = null, shared = null;
+  try { file = stagingState(await (await fetch('staging.html', { cache: 'no-cache' })).text()); } catch (e) {}
+  try {
+    const host = parent !== window ? parent : opener;
+    if (host && host.hubStagingShared) { const t = await host.hubStagingShared(); if (t) shared = JSON.parse(t); }
+  } catch (e) {}
+  if (!shared && CLOUD) {
+    try { const j = await (await fetch(CLOUD + '?action=stagingGet')).json(); if (j.state) shared = JSON.parse(j.state); } catch (e) {}
+  }
+  if (shared && (!file || (+shared.lastSavedAt || 0) > (+file.lastSavedAt || 0))) return [shared, '☁️ 팀 공유본'];
+  return [file, '정리본 파일'];
+}
+
+function build(lines) {
+  const segs = songSegments(lines), segAt = new Map(segs.map(s => [s.start, s]));
+  const rows = []; let lastTalk = null;
+  const talk = L => L ? { by: L.role, text: L.text } : null;
+  const etcFound = new Set();
+  lines.forEach((L, i) => {
+    const seg = segAt.get(i);
+    if (seg) {
+      const set = CUES[seg.num];
+      rows.push({ scene: L.scene, kind: 'song', act: `${code(seg.num)}. ${songTitle(seg.num)}`, sub: seg.title.replace(/^SONG\s*\d+\.\s*/i, '').split(' · ').slice(1).join(' · '), set: set ? set.map(([by, text]) => ({ by, text })) : null, prev: talk(lastTalk), at: i });
+      return;
+    }
+    if (L.type === 'action') {
+      const lit = LIGHT.test(L.text), snd = SOUND.test(L.text);
+      if (lit || snd) rows.push({ scene: L.scene, kind: lit && !snd ? 'light' : (snd && !lit ? 'sound' : 'light sound'), act: L.text, prev: talk(lastTalk), at: i });
+      return;
+    }
+    if (L.type === 'dialogue' && !L.sung) {
+      lastTalk = L;
+      ETC.forEach((e, k) => {   // 큐대사로 정해진 기타 음원 (예: "나 임신했어" → Time BGM)
+        if (e[1] !== '큐대사' || etcFound.has(k)) return;
+        if (norm(e[2]).length >= 3 && norm(L.text).includes(norm(e[2]))) {
+          etcFound.add(k);
+          rows.push({ scene: L.scene, kind: 'sound', act: `${e[3] || '음원'} 재생`, set: [{ by: L.role, text: e[2] }], at: i + 0.5 });
+        }
+      });
+    }
+  });
+  rows.sort((a, b) => a.at - b.at).forEach((r, k) => { r.no = k + 1; });
+  return { rows, etcLeft: ETC.filter((e, k) => !etcFound.has(k)) };
+}
+
+let ALL = [], kind = '', q = '', cur = store.get('pos', 0);
+const view = () => ALL.filter(r => (!kind || r.kind.includes(kind)) && (!q || norm([r.scene, r.act, r.sub, ...(r.set || []).map(x => x.text), r.prev && r.prev.text].join(' ')).includes(norm(q))));
+const cueText = r => r.set ? r.set.map(x => `${x.by ? x.by + ': ' : ''}“${x.text}”`).join(' / ') : (r.prev ? `${r.prev.by}: “${r.prev.text.length > 46 ? '…' + r.prev.text.slice(-46) : r.prev.text}”` : '장면 시작');
+const kindLabel = k => k.includes('song') ? '노래' : k === 'light' ? '조명' : k === 'sound' ? '음향' : '조명·음향';
+function render() {
+  const list = view(); let scene = '';
+  el('list').innerHTML = list.map(r => {
+    const h = r.scene !== scene ? `<div class="scene">${esc(scene = r.scene)}</div>` : '';
+    const cue = r.set ? `<span class="set">🎯 ${esc(cueText(r))}</span>` : `큐 · ${r.prev ? `<b>${esc(r.prev.by)}</b> “${esc(r.prev.text.length > 46 ? '…' + r.prev.text.slice(-46) : r.prev.text)}”` : '장면 시작'}`;
+    return h + `<div class="row ${r.kind.split(' ')[0]}${r.no === cur ? ' cur' : ''}${r.no < cur ? ' done' : ''}" data-no="${r.no}">
+      <div class="no">${r.no}</div><div><div class="cue">${cue}</div>
+      <div class="act"><span class="k ${r.kind.split(' ')[0]}">${kindLabel(r.kind)}</span>${esc(r.act)}${r.sub && r.kind === 'song' && !norm(r.sub).startsWith(norm(songTitle(+r.act.match(/\d+/)[0]).split(' · ')[0])) ? ` <span class="stat">${esc(r.sub)}</span>` : ''}</div></div></div>`;
+  }).join('') || '<div class="empty">찾는 큐가 없어요.</div>';
+}
+function setCur(n, scroll) {
+  cur = Math.max(1, Math.min(ALL.length, n)); store.set('pos', cur); render(); runRender();
+  if (scroll) { const r = document.querySelector(`.row[data-no="${cur}"]`); if (r) r.scrollIntoView({ block: 'center' }); }
+}
+// 진행 모드: 어두운 화면에 지금 큐 크게 + 다음 큐 미리보기
+let wake = null;
+function runRender() {
+  if (!el('run').classList.contains('on')) return;
+  const r = ALL[cur - 1], n = ALL[cur];
+  if (!r) return;
+  el('rPos').textContent = `${cur} / ${ALL.length}`;
+  el('rScene').textContent = r.scene;
+  el('rCue').textContent = cueText(r);
+  el('rAct').textContent = `${kindLabel(r.kind)} · ${r.act}`;
+  el('rNext').textContent = n ? `다음 → ${kindLabel(n.kind)} · ${n.act}` : '마지막 큐예요';
+}
+el('runBtn').onclick = async () => { if (!cur) cur = 1; el('run').classList.add('on'); runRender(); try { wake = await navigator.wakeLock.request('screen'); } catch (e) {} };
+el('rClose').onclick = () => { el('run').classList.remove('on'); try { wake && wake.release(); } catch (e) {} setCur(cur, true); };
+el('rNextBtn').onclick = () => setCur(cur + 1);
+el('rPrev').onclick = () => setCur(cur - 1);
+document.addEventListener('keydown', e => { if (!el('run').classList.contains('on')) return; if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); setCur(cur + 1); } if (e.key === 'ArrowLeft') setCur(cur - 1); if (e.key === 'Escape') el('rClose').click(); });
+el('list').onclick = e => { const r = e.target.closest('.row'); if (r) setCur(+r.dataset.no); };
+el('kinds').onclick = e => { const b = e.target.closest('button'); if (!b) return; kind = b.dataset.k; el('kinds').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); render(); };
+el('q').oninput = () => { q = el('q').value.trim(); render(); };
+el('printBtn').onclick = () => window.print();
+
+(async () => {
+  const [st, from] = await loadState();
+  if (!st) { el('src').textContent = '정리본을 찾지 못했어요.'; el('list').innerHTML = '<div class="empty">동선·대본 정리본을 불러오지 못했어요.</div>'; return; }
+  const sc = stateToScript(st), S = parseScript(sc.text), B = build(S.lines);
+  ALL = B.rows;
+  const d = st.lastSavedAt ? new Date(+st.lastSavedAt) : null;
+  el('src').textContent = `${sc.title || '동선·대본'} · ${from}${d ? ` · ${d.getMonth() + 1}/${d.getDate()} 저장` : ''} · 큐 ${ALL.length}개 (노래 ${ALL.filter(r => r.kind === 'song').length})`;
+  el('etc').innerHTML = B.etcLeft.length ? `<div class="box">${B.etcLeft.map(e => `<div>🎯 <b>${esc(e[3] || '기타 음원')}</b> · ${esc(e[1])} “${esc(e[2])}”</div>`).join('')}</div>` : '';
+  if (cur > ALL.length) cur = 0;
+  render();
+  if (cur) { const r = document.querySelector(`.row[data-no="${cur}"]`); if (r) r.scrollIntoView({ block: 'center' }); }
+})();
+}
+</script>
+</body>
+</html>
