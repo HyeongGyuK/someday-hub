@@ -1,14 +1,23 @@
 /**
- * SOMEDAY(썸데이) 공유 허브 — 구글 시트 연결 코드
+ * 공연 공유 허브 — 구글 시트 연결 코드 (킹키부츠·썸데이가 이 파일을 똑같이 써요)
+ *
+ * ▼ 공연마다 다른 건 바로 아래 "공연 설정" 세 줄뿐이에요. 코드를 바꿔 붙여넣을 때 이 세 줄은 그 공연 것으로 남겨 두세요.
  *
  * 시트에서 [확장 프로그램 → Apps Script]를 열고 이 파일 내용을 통째로 붙여넣으세요.
  * 비밀번호 없이 사이트 링크를 아는 누구나 추가·편집·삭제할 수 있어요.
  * '비공개' 탭은 사이트에 보내지 않아요. 자세한 순서는 README.md에 있어요.
  *
- * 대사 연습 녹음은 이 계정의 구글 드라이브 "썸데이 녹음" 폴더에 저장되고,
+ * 대사 연습 녹음은 이 계정의 구글 드라이브 "(공연 이름) 녹음" 폴더에 저장되고,
  * 목록은 이 시트의 "녹음" 탭에 쌓여요. 처음 한 번은 편집기에서 setupVoice 를 실행해서 권한을 승인해 주세요.
- * AR·MR 음원은 드라이브의 "썸데이 음원" 폴더(안에 AR 폴더, MR 폴더)에 두면 대사 연습에서 틀 수 있어요.
+ * AR·MR 음원은 드라이브의 "(공연 이름) 음원" 폴더(안에 AR 폴더, MR 폴더)에 두면 사이트에서 틀 수 있어요.
  */
+
+// ===== 공연 설정 =====
+const SHOW_NAME = '썸데이';                         // 드라이브 폴더 이름 앞에 붙어요 ("○○ 음원", "○○ 녹음" …)
+const NOTION_VIDEO_PAGE = 'b227901d7355838aa89581f162604373';   // 노션 "전체 수업영상" 페이지
+const NOTION_SCHED_DB = 'a287901d735582f0b2a1817159c8b5c5';     // 노션 일정표 데이터베이스
+// ====================
+
 
 // 사이트 탭 이름 → 시트 탭 이름
 const TABS = {
@@ -26,12 +35,12 @@ const NEW_TAB_HEAD = {
 const TRASH_TAB = '휴지통';
 const TRASH_HEAD = ['trashId', 'section', 'itemId', 'data', 'deletedAt', 'title'];
 const TRASH_DAYS = 30;
-const BACKUP_FOLDER = '썸데이 백업';
+const BACKUP_FOLDER = SHOW_NAME + ' 백업';
 const BACKUP_KEEP = 8;
 const PRIVATE_TABS = ['private'];
 
 const VOICE_TAB = '녹음';
-const VOICE_FOLDER = '썸데이 녹음';
+const VOICE_FOLDER = SHOW_NAME + ' 녹음';
 const VOICE_HEAD = ['key', 'who', 'team', 'role', 'text', 'scene', 'fileId', 'mime', 'at', 'size', 'textKey'];
 
 function doGet(e) {
@@ -261,7 +270,7 @@ function restore_(trashId) {
 }
 
 // ---------- 시트 자동 백업 ----------
-// 편집기에서 setupBackup 을 한 번 실행하면, 매주 일요일 새벽에 이 시트의 사본을 드라이브 "썸데이 백업" 폴더에 만들어요 (최근 8개 보관).
+// 편집기에서 setupBackup 을 한 번 실행하면, 매주 일요일 새벽에 이 시트의 사본을 드라이브 "(공연 이름) 백업" 폴더에 만들어요 (최근 8개 보관).
 function setupBackup() {
   ScriptApp.getProjectTriggers().forEach(function (tr) { if (tr.getHandlerFunction() === 'backupNow') ScriptApp.deleteTrigger(tr); });
   ScriptApp.newTrigger('backupNow').timeBased().onWeekDay(ScriptApp.WeekDay.SUNDAY).atHour(4).create();
@@ -382,8 +391,8 @@ function voiceDelete_(key, who) {
   return { ok: true };
 }
 
-// ---------- AR · MR 음원 (구글 드라이브 "썸데이 음원" 폴더) ----------
-const TRACK_FOLDER = '썸데이 음원';
+// ---------- AR · MR 음원 (구글 드라이브 "(공연 이름) 음원" 폴더, 또는 스크립트 속성 TRACK_FOLDER_ID 의 폴더) ----------
+const TRACK_FOLDER = SHOW_NAME + ' 음원';
 
 function trackFolder_() {
   const props = PropertiesService.getScriptProperties();
@@ -399,8 +408,16 @@ function trackFolder_() {
 // 폴더·파일 이름에 mr / ar 이 있으면 그걸로 구분해요 (예: "킹키mr", "TalkFile_킹키ar")
 function trackKind_(path) {
   if (/\.pdf$/i.test(path)) return 'score';   // 악보
-  if (/(^|[^a-z])mr([^a-z]|$)/i.test(path)) return 'mr';
-  if (/(^|[^a-z])ar([^a-z]|$)/i.test(path)) return 'ar';
+  // 가장 안쪽 폴더부터 봐요 ("MR & AR/AR/…" 는 AR). 파일 이름에만 있으면 파일 이름으로
+  const parts = String(path).split('/').reverse();
+  const isMr = x => /(^|[^a-z])mr([^a-z]|$)/i.test(x), isAr = x => /(^|[^a-z])ar([^a-z]|$)/i.test(x);
+  for (let i = 1; i < parts.length; i++) {        // parts[0] = 파일 이름
+    const m = isMr(parts[i]), r = isAr(parts[i]);
+    if (m && !r) return 'mr';
+    if (r && !m) return 'ar';
+  }
+  if (isMr(parts[0]) && !isAr(parts[0])) return 'mr';
+  if (isAr(parts[0]) && !isMr(parts[0])) return 'ar';
   return '';
 }
 
@@ -427,7 +444,7 @@ function trackList_(fresh) {
   return res;
 }
 
-// "썸데이 음원" 폴더 안의 파일(음원·악보 PDF)만 내보내요.
+// "(공연 이름) 음원" 폴더 안의 파일(음원·악보 PDF)만 내보내요.
 function trackGet_(id) {
   let list = trackList_(false).tracks;
   if (!list.some(function (t) { return t.id === id; })) list = trackList_(true).tracks;
@@ -523,9 +540,9 @@ function syncHistory_(o) {
 
 
 // ---------- 동선·대본 정리본: 팀 공유본 ----------
-// 누가 사이트에서 "모두에게 저장"을 누르면, 그 사람의 편집본(JSON)을 드라이브 "썸데이 동선 공유" 폴더에 저장해요.
+// 누가 사이트에서 "모두에게 저장"을 누르면, 그 사람의 편집본(JSON)을 드라이브 "(공연 이름) 동선 공유" 폴더에 저장해요.
 // 다른 팀원이 허브에서 동선·대본을 열면 더 최신인 공유본으로 열려요. 예전 공유본은 최근 10개까지 남겨요.
-const STAGING_FOLDER = '썸데이 동선 공유';
+const STAGING_FOLDER = SHOW_NAME + ' 동선 공유';
 const STAGING_KEEP = 10;
 function stagingFolder_() {
   const it = DriveApp.getFoldersByName(STAGING_FOLDER);
@@ -567,7 +584,6 @@ function stagingSave_(q) {
 // · 사이트에서 올린 영상 중 노션에 없는 것 → 노션의 같은 날짜 토글 표에 한 줄 + "바로 재생"에 영상 추가 (날짜 토글이 없으면 새로 만들어요)
 // 같은 영상인지는 유튜브 영상 ID(없으면 주소)로 확인해요. 지우거나 고친 건 서로 따라가지 않아요.
 // 설정: README의 "노션 연동" 순서대로 NOTION_TOKEN 을 넣고 setupNotionSync 를 한 번 실행하세요.
-const NOTION_VIDEO_PAGE = 'b227901d7355838aa89581f162604373';   // 노션 "전체 수업영상" 페이지
 const NOTION_LINK_HEAD = '링크 목록', NOTION_PLAY_HEAD = '바로 재생';
 
 function setupNotionSync() {
@@ -687,12 +703,11 @@ function notionSync() {
   }
   return res;
 }
-// ---------- 일정 ↔ 노션 "썸데이" 일정표 데이터베이스 ----------
+// ---------- 일정 ↔ 노션 일정표 데이터베이스 (NOTION_SCHED_DB) ----------
 // 노션 속성: 일정(제목) · 날짜(시간 포함) · 장소 · 종류 · 대상   ↔   사이트: title · date+start/end · place · kind · target
 // 사이트의 참석·진행 넘버·메모는 사이트에만 있어요(노션에 안 보내요).
 // 양쪽에서 고친 칸만 반대쪽에 옮기고, 같은 칸을 양쪽이 다르게 고쳤으면 더 나중에 고친 쪽이 이겨요.
 // 노션 "종류 = 공연" 줄은 사이트의 공연일정 탭이 따로 있어서 맞추지 않아요.
-const NOTION_SCHED_DB = 'a287901d735582f0b2a1817159c8b5c5';
 const SF_ = ['t', 'd', 's', 'e', 'p', 'k', 'g'];   // (x = 노션 날짜 칸의 끝 날짜: 여러 날 일정은 사이트에 없는 값이라 노션 것을 그대로 지켜요)
 let SCHED_TYPES = {};   // 노션 일정표 칸 종류 (장소가 "선택"인지 "텍스트"인지 등). 맞출 때마다 노션에서 읽어요
 const propText_ = v => !v ? '' : v.type === 'select' ? ((v.select || {}).name || '') : v.type === 'multi_select' ? (v.multi_select || []).map(function (x) { return x.name; }).join(', ') : ntext_(v[v.type]);

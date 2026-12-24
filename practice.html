@@ -215,7 +215,7 @@ body.stealth .kpis div,body.stealth .misslist li{background:#1c2128;border-color
     <div class="card">
       <h2><span class="n">2</span>내 배역 <small class="blank" style="font-weight:400;font-size:12.5px">여러 개 선택 가능</small></h2>
       <div class="chips" id="roleChips"><span class="blank" style="font-size:13px">대본을 넣으면 등장인물이 나타나요.</span></div>
-      <input type="text" id="myRoles" style="margin-top:8px" placeholder="직접 입력도 돼요 (쉼표로 구분, 예: 연수, 지해)">
+      <input type="text" id="myRoles" style="margin-top:8px" placeholder="직접 입력도 돼요 (쉼표로 구분)">
       <label class="ck" style="margin-top:6px"><input type="checkbox" id="groupMine" checked> ALL · 합창 · 모두 대사도 내 차례로 연습하기</label>
     </div>
 
@@ -453,6 +453,7 @@ body.stealth .kpis div,body.stealth .misslist li{background:#1c2128;border-color
 </div>
 <div class="modal" id="modal" role="dialog" aria-modal="true"><div class="box"><h3 id="mTitle"></h3><div id="mBody" style="font-size:14px"></div><div class="acts" id="mActs"></div></div></div>
 
+<script src="show.js"></script>
 <script src="config.js"></script>
 <script>
 {
@@ -460,9 +461,10 @@ body.stealth .kpis div,body.stealth .misslist li{background:#1c2128;border-color
 // ───────────────────────── 공통 ─────────────────────────
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const SHOW = window.SHOW || {}, SPR = SHOW.practice || {}, SP = SHOW.store || '', SK = SHOW.name || '';
 const store = {
-  get(k, d) { try { const v = localStorage.getItem('sd-lp-' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
-  set(k, v) { try { localStorage.setItem('sd-lp-' + k, JSON.stringify(v)); } catch (e) {} }
+  get(k, d) { try { const v = localStorage.getItem(SP + 'lp-' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(SP + 'lp-' + k, JSON.stringify(v)); } catch (e) {} }
 };
 const GROUP = new Set(['ALL','모두','합창','코러스','다같이','전원','앙상블','전체']);
 const IGNORE = new Set(['쪽','제외','두명','들','']);
@@ -543,6 +545,18 @@ function sungParts(html, fallback) {
 }
 function stateToScript(st) {
   const out = [];
+  if (SPR.scriptFormat !== 'someday') {
+    // 킹키부츠 정리본 형식: 배역 칸 그대로, 노래는 "🎵 SONG …" 상자
+    (st.tabs || []).forEach(tab => {
+      out.push('SCENE ' + htmlToText(tab.tabName || tab.title || ''));
+      (tab.blocks || []).forEach(bl => (bl.lines || []).forEach(l => {
+        if (l.role) out.push(`${htmlToText(l.role)}: ${htmlToText(l.text)}`);
+        else if (l.type === 'direction') out.push(`(${htmlToText(l.text)})`);
+        else if (l.type === 'box') { const t = htmlToText(l.text); if (/^🎵?\s*SONG/i.test(t)) out.push(t.replace(/^🎵\s*/, '').replace(/\s*\(대본[^)]*\)\s*$/, '')); }
+      }));
+    });
+    return { text: out.join('\n'), title: st.meta ? `${st.meta.title || ''} ${st.meta.version || ''}`.trim() : '', at: +st.lastSavedAt || 0 };
+  }
   (st.tabs || []).forEach(tab => {
     out.push('SCENE ' + htmlToText(tab.tabName || tab.title || ''));
     let inSong = false;   // 노래 시작(M1. …) 뒤의 괄호 배역만 노래로 봐요 (오프닝 오디션 "(지해) 안녕하세요…"는 대사)
@@ -580,7 +594,7 @@ async function sharedStagingState() {
   try {
     const m = (await gasJSON(CLOUD + '?action=stagingMeta')).meta;
     if (!m) return null;
-    const db = await new Promise((res, rej) => { const r = indexedDB.open('sd-kb-staging', 1); r.onupgradeneeded = () => r.result.createObjectStore('s'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+    const db = await new Promise((res, rej) => { const r = indexedDB.open(SP + 'kb-staging', 1); r.onupgradeneeded = () => r.result.createObjectStore('s'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
     const c = await new Promise(r => { const q = db.transaction('s').objectStore('s').get('shared'); q.onsuccess = () => r(q.result); q.onerror = () => r(null); });
     if (c && c.savedAt === m.savedAt && c.text) return JSON.parse(c.text);
     const j = await gasJSON(CLOUD + '?action=stagingGet');
@@ -925,7 +939,7 @@ el('voices').addEventListener('click', e => {
   const b = e.target.closest('.play'); if (!b) return;
   const r = b.closest('.vrow').dataset.role;
   speechSynthesis.cancel();
-  speak(r === '지문' ? '연수가 피아노 앞에 앉는다.' : `안녕하세요, 저는 ${r}입니다.`, r, true);
+  speak(r === '지문' ? (SPR.sampleAction || '무대 위로 조명이 들어온다.') : `안녕하세요, 저는 ${r}입니다.`, r, true);
 });
 
 // ───────────────────────── 음성 읽기 (TTS) ─────────────────────────
@@ -1193,6 +1207,11 @@ async function run() {
     const L = flow.lines[flow.idx];
     if (L.scene !== flow.scene) { flow.scene = L.scene; addMsg('scene', L.scene); }
     const seg = segAt(flow.segs, flow.idx, flow._firstStep); flow._firstStep = false;
+    const cueSeg = (flow.segs || []).find(x => x.start === flow.idx);   // 노래 시작 직전에 큐대사 (show.js)
+    if (cueSeg && !cueSeg._cueShown && (SHOW.music?.cues || {})[cueSeg.num]) {
+      cueSeg._cueShown = true;
+      addMsg('sys', '🎯 큐대사 ' + SHOW.music.cues[cueSeg.num].map(([l, c]) => `${l ? '(' + l + ') ' : ''}“${c}”`).join(' · '));
+    }
     const smode = seg && CLOUD ? songModeFor(seg, flow.lines, el('songMode').value) : 'tts';
     if (seg && smode !== 'tts') {
       const chat = el('chat'); let first = null;
@@ -1358,7 +1377,7 @@ function syncLive() {
 
 // ───────────────────────── 내 녹음 보관함 (이 기기 + 구글 드라이브) ─────────────────────────
 // 이 기기: IndexedDB 'clips' (열쇠 = 배역|대사), 'cloud' (받아온 팀원 녹음 캐시, 열쇠 = 드라이브 파일 id)
-// 드라이브: 허브의 Apps Script(config.js 의 scriptUrl)를 통해 운영자 드라이브 "썸데이 녹음" 폴더에 저장
+// 드라이브: 허브의 Apps Script(config.js 의 scriptUrl)를 통해 운영자 드라이브 "○○ 녹음" 폴더에 저장
 const CLOUD = (window.HUB_CONFIG && window.HUB_CONFIG.scriptUrl) || '';
 // 대사 열쇠: 말하는 글자만. 말이 없는 줄(예: "……(놀란다.)")은 지문 글자로
 const tkey = t => norm(t) || String(t).replace(/[^0-9a-zA-Z가-힣]/g, '').toLowerCase().slice(0, 80) || 'x';
@@ -1391,11 +1410,11 @@ const vault = {
   key: L => `${String(L.role).trim()}|${tkey(L.text)}`,
   open() {
     if (this.db) return Promise.resolve(this.db);
-    return idbOpen('sd-kb-voice', ['clips', 'cloud']).then(db => { this.db = db; db.addEventListener('close', () => { this.db = null; }); return db; });
+    return idbOpen(SP + 'kb-voice', ['clips', 'cloud']).then(db => { this.db = db; db.addEventListener('close', () => { this.db = null; }); return db; });
   },
   openTracks() {
     if (this.tdb) return Promise.resolve(this.tdb);
-    return idbOpen('sd-kb-tracks', ['tracks']).then(db => { this.tdb = db; return db; });
+    return idbOpen(SP + 'kb-tracks', ['tracks']).then(db => { this.tdb = db; return db; });
   },
   async tx(name, mode, fn) {
     const db = await (name === 'tracks' ? this.openTracks() : this.open());
@@ -1579,7 +1598,7 @@ async function prefetchTeam(lines) {
 }
 function cloudStat() {
   const box = el('cloudStat');
-  if (!CLOUD) { box.innerHTML = '드라이브 저장은 <b>썸데이 허브</b>에서 열었을 때 켜져요. 지금은 이 기기에만 보관돼요.'; return; }
+  if (!CLOUD) { box.innerHTML = `드라이브 저장은 <b>${esc(SK)} 허브</b>에서 열었을 때 켜져요. 지금은 이 기기에만 보관돼요.`; return; }
   if (!me.name) { box.innerHTML = '✏️ <b>내 이름과 팀</b>을 적으면 내 녹음이 구글 드라이브에도 저장돼요. 다른 기기에서도 이어서 쓰고, 팀원들이 상대역으로 들을 수 있어요.'; return; }
   const vs = cloud.list || [];
   const mine = vs.filter(v => v.who === me.name).length, people = new Set(vs.map(v => v.who)).size;
@@ -1614,12 +1633,12 @@ async function vaultExport() {
   const items = [];
   for (const r of all) items.push({ key: r.key, role: r.role, text: r.text, scene: r.scene, mime: r.mime || r.blob.type, at: r.at, data: b64(await r.blob.arrayBuffer()) });
   const roles = [...new Set(all.map(r => r.role))].join('_').replace(/[\\/:*?"<>|\s]+/g, '').slice(0, 30);
-  download(new Blob([JSON.stringify({ app: 'sd-kb-voice', v: 1, exportedAt: Date.now(), items })], { type: 'application/json' }), `내녹음_${roles || '대사'}_${stamp()}.kbrec`);
+  download(new Blob([JSON.stringify({ app: SP + 'kb-voice', v: 1, exportedAt: Date.now(), items })], { type: 'application/json' }), `내녹음_${roles || '대사'}_${stamp()}.kbrec`);
 }
 async function vaultImport(file) {
   let data;
   try { data = JSON.parse(await file.text()); } catch (e) { return toast('녹음 묶음 파일(.kbrec)이 아니에요.'); }
-  if (data?.app !== 'sd-kb-voice' || !Array.isArray(data.items)) return toast('녹음 묶음 파일(.kbrec)이 아니에요.');
+  if (data?.app !== SP + 'kb-voice' || !Array.isArray(data.items)) return toast('녹음 묶음 파일(.kbrec)이 아니에요.');
   let added = 0, kept = 0, same = 0;
   for (const it of data.items) {
     try {
@@ -1678,17 +1697,12 @@ async function setMe(name, team) {
 
 // ───────────────────────── AR · MR 음원 ─────────────────────────
 // 대본의 SONG 표시 → 곡 번호
-// 「SOMEDAY」 8차 넘버. 대본의 "SONG 3." / "M3." 번호를 먼저 보고, 없으면 곡 이름으로 찾아요.
-const SONGS = [
-  [16, /커튼\s*_?콜/, '커튼콜'], [15, /생선/, '생선처럼'], [14, /지해의\s*_?노래/, '지해의 노래'], [13, /나의\s*_?바람/, '나의 바람'],
-  [12, /하고\s*_?싶은\s*_?말/, '하고 싶은 말'], [11, /이암\s*_?메들리|칵테일|날\s*_?떠나지|그냥\s*_?걸었/, '이암 메들리'], [10, /해바라기/, '나는 해바라기의 뒷면이다'],
-  [9, /보드카/, '보드카'], [8, /그\s*_?날은\s*_?집|그날집/, '그 날은 집에 있는 겁니다'], [6, /곤충/, '곤충처럼'], [5, /너한테\s*_?말하는/, '너한테 말하는 게 꼭 나한테 말하는 것 같아'],
-  [4, /이건\s*_?운명/, '이건 운명일 거야'], [3, /동물\s*_?처럼/, '동물처럼'], [2, /당신의\s*_?이야기/, '당신의 이야기를 말해줘요'], [1, /스물\s*_?이?\s*_?되면/, '스물이 되면'],
-  [7, /some\s*_?day(?!\s*_?멘트)|썸데이(?!\s*_?멘트)/i, 'Someday']
-];
-const songOf = text => { const m = String(text).match(/(?:SONG|\bM)\s*\.?\s*(\d{1,2})\b/i); if (m && SONGS.some(x => x[0] === +m[1])) return +m[1]; for (const [n, re] of SONGS) if (re.test(text)) return n; return 0; };
-// 음원 파일 → 넘버: 파일 앞 번호는 예전 순서라 곡 이름으로만 찾아요 (예: "M4-1.동물처럼_MR.mp3" → 3번)
-const trackNum = name => { const b = String(name).normalize('NFC').replace(/\.\w+$/, ''); for (const [n, re] of SONGS) if (re.test(b)) return n; return 0; };
+// 넘버 목록 (show.js): [번호, 대본·파일 이름에서 찾을 말, 제목]
+const SONGS = SPR.songs || [];
+// songNumFirst: 대본의 "SONG 3." / "M3." 번호를 먼저 봐요 (썸데이). 아니면 곡 이름으로만 (킹키부츠)
+const songOf = text => { if (SPR.songNumFirst) { const m = String(text).match(/(?:SONG|\bM)\s*\.?\s*(\d{1,2})\b/i); if (m && SONGS.some(x => x[0] === +m[1])) return +m[1]; } for (const [n, re] of SONGS) if (re.test(text)) return n; return 0; };
+// 음원 파일 → 넘버: trackMatch 'number' = 파일 앞 번호("4. Land of Lola.mp3"), 'title' = 곡 이름 ("M4-1.동물처럼_MR.mp3" → 3번)
+const trackNum = name => { const b = String(name).normalize('NFC').replace(/\.\w+$/, ''); if (SPR.trackMatch === 'number') { const m = b.match(/^\s*(\d+)(?:\s*-\s*(\d+))?\s*[.)_ -]/); return m ? +m[1] : 0; } for (const [n, re] of SONGS) if (re.test(b)) return n; return 0; };
 const songTitle = n => (SONGS.find(s => s[0] === n) || [, , `${n}번 곡`])[2];
 // 노래 구간: SONG 표시(장면 제목이나 SONG 줄)부터 그 안의 마지막 노래(♪) 줄까지. 같은 곡이 이어지면 합쳐요.
 function songSegments(lines) {
@@ -1738,8 +1752,10 @@ const music = {
       const o = out[n] || (out[n] = { ar: null, mr: null, parts: [] });
       const start = (t.name.match(/(\d+)\s*초\s*부터/) || [])[1];
       const tr = { ...t, note: start ? `노래는 ${start}초부터 시작해요` : '' };
-      if (!o[t.kind]) o[t.kind] = tr; else o.parts.push(tr);   // 같은 넘버의 다른 버전(보드카 두 버전 등)
+      const split = SPR.trackMatch === 'number' && /^\s*\d+\s*-\s*\d+/.test(t.name);   // "8-1. …" 나눠진 파일
+      if (split) o.parts.push(tr); else if (!o[t.kind]) o[t.kind] = tr; else o.parts.push(tr);   // 같은 넘버의 다른 버전(보드카 두 버전 등)
     });
+    if (SPR.trackMatch === 'number') Object.values(out).forEach(o => { ['ar', 'mr'].forEach(k => { if (!o[k]) o[k] = o.parts.find(p => p.kind === k && /-\s*1\b/.test(p.name)) || null; }); });
     return out;
   },
   urls: new Map(),
@@ -1976,15 +1992,15 @@ function songModeFor(seg, lines, pref) {
 // ── 음원 보관함 카드 ──
 async function renderMusic(force) {
   const box = el('musicList'), stat = el('musicStat');
-  if (!CLOUD) { stat.innerHTML = 'AR·MR 음원은 <b>썸데이 허브</b>에서 열었을 때 쓸 수 있어요.'; box.innerHTML = ''; return; }
+  if (!CLOUD) { stat.innerHTML = `AR·MR 음원은 <b>${esc(SK)} 허브</b>에서 열었을 때 쓸 수 있어요.`; box.innerHTML = ''; return; }
   stat.textContent = '음원 목록을 불러오는 중…';
   await music.tracks(force);
-  if (!music.ok) { stat.innerHTML = '⚠️ ' + esc(music.err || '음원 목록을 불러오지 못했어요.') + ' <span class="blank">(드라이브에 "썸데이 음원" 폴더를 만들고 AR·MR 폴더를 넣어주세요)</span>'; box.innerHTML = ''; return; }
+  if (!music.ok) { stat.innerHTML = '⚠️ ' + esc(music.err || '음원 목록을 불러오지 못했어요.') + ` <span class="blank">(드라이브에 "${esc(SK)} 음원" 폴더를 만들고 AR·MR 폴더를 넣어주세요)</span>`; box.innerHTML = ''; return; }
   const by = await music.byNum();
   const nums = [...new Set([...SONGS.map(s => s[0]), ...Object.keys(by).map(Number)])].sort((a, b) => a - b);
   const ar = music.list.filter(t => t.kind === 'ar').length, mr = music.list.filter(t => t.kind === 'mr').length;
   const total = music.list.reduce((s, t) => s + (t.size || 0), 0);
-  stat.innerHTML = `☁️ 구글 드라이브 "썸데이 음원" · AR <b>${ar}</b>곡 · MR <b>${mr}</b>곡 · 전체 ${mb(total)}`;
+  stat.innerHTML = `☁️ 구글 드라이브 "${esc(SK)} 음원" · AR <b>${ar}</b>곡 · MR <b>${mr}</b>곡 · 전체 ${mb(total)}`;
   const rows = [];
   for (const n of nums) {
     const o = by[n] || {};
@@ -2327,7 +2343,7 @@ async function mixRun() {
   say('⏳ 준비 중… (MP3 도구 불러오는 중)');
   const mp3 = await loadLame();
   const st = { mine: 0, team: 0, blank: 0, cut: 0, songs: 0, over: 0, fail: 0, who: new Set() };
-  const base = `썸데이 ${safeFile(myRoles.join(' '))}`;
+  const base = `${SK} ${safeFile(myRoles.join(' '))}`;
   try {
     if (CLOUD) { await cloud.voices(true); if (opt.song !== 'skip') await music.tracks(); }
     let w = null, secs = 0, total = 0;
@@ -2367,7 +2383,7 @@ el('mixOut').addEventListener('click', async e => {
     const b = e.target; b.disabled = true; b.textContent = '⏳ 묶는 중…';
     if (!(await loadZip())) { b.disabled = false; b.textContent = '📦 모두 묶어서 받기 (.zip)'; return toast('묶기 도구를 불러오지 못했어요. 파일을 하나씩 받아 주세요.'); }
     const z = new JSZip(); mixState.files.forEach(f => z.file(f.name, f.blob));
-    download(await z.generateAsync({ type: 'blob', compression: 'STORE' }), `썸데이 장면별 ${stamp()}.zip`);
+    download(await z.generateAsync({ type: 'blob', compression: 'STORE' }), `${SK} 장면별 ${stamp()}.zip`);
     b.disabled = false; b.textContent = '📦 모두 묶어서 받기 (.zip)';
   }
 });
@@ -2423,7 +2439,7 @@ el('loadStaging').onclick = async () => {
     if (store.get('scriptSrc', '') === 'staging') noteChanges(el('script').value, s.text);
     setScript(s.text, (s.title || '동선·대본 정리본') + ' 불러옴'); store.set('scriptSrc', 'staging');
   } catch (e) {
-    const c = await modal('정리본을 바로 불러오지 못했어요', '<p style="margin:0">썸데이 허브 안에서 열면 바로 불러와요. 지금은 정리본 HTML 파일을 직접 골라주세요.</p>', [{ label: '닫기' }, { label: '파일 고르기', style: '' }]);
+    const c = await modal('정리본을 바로 불러오지 못했어요', `<p style="margin:0">${esc(SK)} 허브 안에서 열면 바로 불러와요. 지금은 정리본 HTML 파일을 직접 골라주세요.</p>`, [{ label: '닫기' }, { label: '파일 고르기', style: '' }]);
     if (c === 1) el('file').click();
   }
   b.disabled = false; b.textContent = '📒 동선·대본 정리본에서 불러오기';

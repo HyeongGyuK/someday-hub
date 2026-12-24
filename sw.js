@@ -1,15 +1,17 @@
-// 킹키부츠 허브 — 오프라인 대비
+// 공유 허브 — 오프라인 대비 (이 파일은 킹키부츠·썸데이가 똑같아요. 공연 이름은 show.js)
 // 인터넷이 되면 항상 서버의 최신 파일을 받고(그때 한 부 저장), 인터넷이 안 될 때만 저장해 둔 걸 보여줘요.
 // 그래서 예전 버전이 붙잡히는 일이 없어요. 음원·악보·녹음은 각 페이지가 기기 저장소에 따로 보관해요.
-const CACHE = 'sd-kb-hub-v1';   // 이름은 그대로 (저장해 둔 정리본을 다시 받지 않게)
+try { importScripts('show.js'); } catch (e) {}
+const SP = (self.SHOW && self.SHOW.store) || '';   // 같은 주소(hyeonggyuk.github.io)의 다른 공연 허브와 저장소가 섞이지 않게
+const CACHE = SP + 'kb-hub-v1';   // 이름은 그대로 (저장해 둔 정리본을 다시 받지 않게)
 const LIBS = /^https:\/\/(fonts\.googleapis\.com|fonts\.gstatic\.com)\//;   // 글꼴만 (외부 도구 파일은 브라우저에 맡겨요)
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(['./', 'index.html', 'app.js', 'config.js', 'manifest.webmanifest', 'icon-192.png']).catch(() => {})));
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(['./', 'index.html', 'app.js', 'config.js', 'show.js', 'manifest.webmanifest', 'icon-192.png']).catch(() => {})));
   self.skipWaiting();
 });
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('sd-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith(SP + 'kb-hub') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 self.addEventListener('fetch', e => {
   const req = e.request;

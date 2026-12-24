@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>🎼 음악 · 썸데이 8차</title>
+<title>🎼 음악</title>
+<script src="show.js"></script>
 <script src="config.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
 <style>
@@ -28,6 +29,9 @@ button,select,input{font:inherit;color:inherit}
 .badge{width:46px;height:46px;border-radius:12px;background:#f2f2f7;display:grid;place-items:center;font-weight:800;font-size:13px;font-family:ui-monospace,Menlo,monospace}
 .num h3{margin:0;font-size:16px}
 .num .meta{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:2px}
+.cue{grid-column:1/-1;font-size:12.5px;color:#7a3b10;background:#fff6ea;border:1px solid #f3dcc0;border-radius:10px;padding:6px 10px;margin-top:6px;line-height:1.55}
+.cue b{font-weight:700;margin-right:4px}.cue .q{font-weight:700}.cue div+div{margin-top:2px}
+.cuebox{font-size:14px;margin:10px 0 0}
 .num .acts{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:10px;margin-top:8px}
 .pb{border:1px solid var(--line);background:#fff;border-radius:10px;padding:5px 11px;cursor:pointer;font-size:13.5px;white-space:nowrap}
 .pb.mr{background:var(--goldbg);border-color:#ead9a8}
@@ -91,6 +95,7 @@ button,select,input{font:inherit;color:inherit}
         <select id="numSel" aria-label="넘버 고르기"></select>
       </div>
       <div class="kinds" id="kinds"></div>
+      <div id="cueBox"></div>
       <div class="player">
         <button class="pp" id="pp" aria-label="재생">▶</button>
         <input type="range" id="seek" min="0" max="1000" value="0" aria-label="재생 위치">
@@ -143,43 +148,33 @@ const CLOUD = (window.HUB_CONFIG && HUB_CONFIG.scriptUrl) || '';
 const mmss = s => !isFinite(s) ? '0:00' : `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 const mb = n => (n / 1048576).toFixed(1) + 'MB';
 let toastT; const toast = m => { const t = el('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2600); };
-const store = { get(k, d) { try { const v = localStorage.getItem('sd-lp-' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('sd-lp-' + k, JSON.stringify(v)); } catch (e) {} } };
+const SHOW = window.SHOW || {}, SM = SHOW.music || {}, SP = SHOW.store || '';
+document.title = `🎼 ${SHOW.musicLabel || '음악'} · ${SHOW.name || ''}`;
+const store = { get(k, d) { try { const v = localStorage.getItem(SP + 'lp-' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(SP + 'lp-' + k, JSON.stringify(v)); } catch (e) {} } };
 const myName = () => store.get('myName', '') || '';
 
-// ── 넘버 목록 (「SOMEDAY」 8차 대본) ──
-const NUMS = [
-  { n: 1, t: '스물이 되면', k: '', act: 1 },
-  { n: 2, t: '당신의 이야기를 말해줘요', k: '당이말', act: 1 },
-  { n: 3, t: '동물처럼', k: '', act: 1 },
-  { n: 4, t: '이건 운명일 거야', k: '', act: 1 },
-  { n: 5, t: '너한테 말하는 게 꼭 나한테 말하는 것 같아', k: '너말나말', act: 1 },
-  { n: 6, t: '곤충처럼', k: '', act: 1 },
-  { n: 7, t: 'Someday', k: '', act: 1 },
-  { n: 8, t: '그 날은 집에 있는 겁니다', k: '그날집', act: 1 },
-  { n: 9, t: '보드카', k: '지해·연수 / 지해·이암', act: 2 },
-  { n: 10, t: '나는 해바라기의 뒷면이다', k: '', act: 2 },
-  { n: 11, t: '이암 메들리', k: '칵테일 사랑 · 날 떠나지마 · 그냥 걸었어', act: 2 },
-  { n: 12, t: '하고 싶은 말', k: '', act: 2 },
-  { n: 13, t: '나의 바람', k: '', act: 2 },
-  { n: 14, t: '지해의 노래', k: '', act: 2 },
-  { n: 15, t: '생선처럼', k: '', act: 2 },
-  { n: 16, t: '커튼콜', k: '', act: 2 }
-];
+// ── 넘버 목록 · 검색어 · 음원 찾는 규칙 (show.js) ──
+const NUMS = SM.nums || [];
 const numOf = n => NUMS.find(x => x.n === n);
-// 동선·대본 검색어, 연습 영상 제목에서 찾을 말
-const FIND = { 1: '스물이 되면', 2: '당신의 이야기를', 3: '동물처럼', 4: '이건 운명', 5: '너한테 말하는', 6: '곤충처럼', 7: 'Someday', 8: '그 날은 집에', 9: '보드카', 10: '해바라기', 11: '이암 메들리', 12: '하고 싶은 말', 13: '나의 바람', 14: '지해의 노래', 15: '생선처럼', 16: '커튼콜' };
-const VRE = { 1: /스물\s*이\s*되면/i, 2: /당신의\s*이야기|당이말/i, 3: /동물\s*처럼/i, 4: /이건\s*운명/i, 5: /너한테\s*말하는|너말나말/i, 6: /곤충\s*처럼/i, 7: /\bsome\s*day\b/i, 8: /그\s*날은\s*집|그날집/i, 9: /보드카/i, 10: /해바라기/i, 11: /이암\s*메들리|칵테일|날\s*떠나지|그냥\s*걸었/i, 12: /하고\s*싶은\s*말|하싶말/i, 13: /나의\s*바람/i, 14: /지해의\s*노래/i, 15: /생선\s*처럼/i, 16: /커튼\s*콜/i };
-// 음원 파일 → 넘버. 파일 앞 번호는 예전 순서라 곡 이름으로 먼저 찾아요 (예: "M4-1.동물처럼_MR.mp3" → 3번 동물처럼)
-const TRACK_RE = [[16, /커튼\s*_?콜/], [15, /생선/], [14, /지해의\s*_?노래/], [13, /나의\s*_?바람/], [12, /하고\s*_?싶은\s*_?말/], [11, /이암\s*_?메들리|칵테일|날\s*_?떠나지|그냥\s*_?걸었/], [10, /해바라기/], [9, /보드카/], [8, /그\s*_?날은\s*_?집|그날집/], [6, /곤충/], [5, /너한테\s*_?말하는/], [4, /이건\s*_?운명/], [3, /동물\s*_?처럼/], [2, /당신의\s*_?이야기/], [1, /스물\s*_?이?\s*_?되면/], [7, /some\s*_?day(?!\s*_?멘트)|썸데이(?!\s*_?멘트)/i]];
+const FIND = SM.find || {};          // 동선·대본 검색어
+const VRE = SM.vre || {};            // 연습 영상 제목에서 찾을 말
+const TRACK_RE = SM.trackRe || [];   // 음원 파일 이름 → 넘버 (곡 이름)
+// 음원 파일 → 넘버. trackMatch 'number' = 파일 앞 번호("4. Land of Lola.mp3"), 'title' = 곡 이름
 function trackNum(name) {
   const base = String(name).replace(/\.\w+$/, '').normalize('NFC');
+  if (SM.trackMatch === 'number') { const m = base.match(/^\s*(\d+)(?:\s*-\s*(\d+))?\s*[.)_ -]/); return m && numOf(+m[1]) ? +m[1] : 0; }
   for (const [n, re] of TRACK_RE) if (re.test(base)) return n;
-  return 0;   // 앞 번호는 예전 순서라 믿지 않아요 → BGM·효과음은 "기타 음원"으로
+  return 0;   // 앞 번호는 예전 순서일 수 있어 믿지 않아요 → BGM·효과음은 "기타 음원"으로
 }
+// 큐대사 (show.js): 넘버 → [[구분, 큐]], 기타 음원 → 파일 이름 규칙
+const CUES = SM.cues || {}, ETC_CUES = SM.etcCues || [];
+const cueHtml = rows => rows.map(([l, c, kind]) => `<div>🎯 ${kind ? esc(kind) + ' ' : '큐 '}${l ? `<b>${esc(l)}</b>` : ''}<span class="q">“${esc(c)}”</span></div>`).join('');
+const cueOfFile = name => { const b = String(name).normalize('NFC'); const x = ETC_CUES.find(([re]) => re.test(b)); return x ? [x[1], x[2]] : null; };
+const trackPart = name => SM.trackMatch === 'number' ? +((String(name).match(/^\s*\d+\s*-\s*(\d+)/) || [])[1] || 0) : 0;
 const shortName = name => String(name).normalize('NFC').replace(/\.\w+$/, '').replace(/^\s*M?\d+(-\d+)?\s*[._ -]*/i, '').replace(/_/g, ' ').replace(/\s*\b(MR|AR)\b\s*/gi, ' ').trim();
 const numsIn = v => [...new Set(String(v || '').split(/[^0-9]+/).map(Number).filter(Boolean))];
 const hub = { items: null, async load() {
-  if (!this.items) { try { this.items = JSON.parse(localStorage.getItem('sd-hub-cache') || '[]'); } catch (e) { this.items = []; } }
+  if (!this.items) { try { this.items = JSON.parse(localStorage.getItem(SP + 'hub-cache') || '[]'); } catch (e) { this.items = []; } }
   if (!this.fresh && CLOUD) { this.fresh = true; try { const j = await gasJSON(CLOUD); if (j.items) this.items = j.items; } catch (e) {} }
   return this.items;
 } };
@@ -196,7 +191,7 @@ function stagingFind(n) {
   if (window.parent !== window) { try { window.parent.location.hash = 'staging:' + encodeURIComponent(q); return; } catch (e) {} }
   window.open('index.html#staging:' + encodeURIComponent(q), '_blank');
 }
-const code = n => 'M' + n;
+const code = n => 'M' + (SM.pad ? String(n).padStart(2, '0') : n);
 
 // ── 서버 요청 (바쁘면 다시 시도) ──
 async function gasJSON(url, readText) {
@@ -235,7 +230,7 @@ function idbOpen(name, stores) {
   });
 }
 let tdbP = null;
-const tdb = () => tdbP || (tdbP = idbOpen('sd-kb-tracks', ['tracks']).catch(e => { tdbP = null; throw e; }));
+const tdb = () => tdbP || (tdbP = idbOpen(SP + 'kb-tracks', ['tracks']).catch(e => { tdbP = null; throw e; }));
 const tx = async (mode, fn) => { const db = await tdb(); return new Promise((res, rej) => { const t = db.transaction('tracks', mode), s = t.objectStore('tracks'); const r = fn(s); t.oncomplete = () => res(r && r.result); t.onerror = () => rej(t.error); }); };
 const tget = id => tx('readonly', s => s.get(id));
 const tput = rec => tx('readwrite', s => s.put(rec));
@@ -262,7 +257,9 @@ const files = {
       if (n === 0) { by[0].parts.push({ ...t, part: by[0].parts.length + 1, label: shortName(t.name), note: '' }); return; }
       const start = (t.name.match(/(\d+)\s*초\s*부터/) || [])[1];
       const f = { ...t, part: 0, label: shortName(t.name), note: start ? `노래는 ${start}초부터 시작해요` : '' };
-      if (!o[t.kind]) o[t.kind] = f; else { f.part = o.parts.length + 1; o.parts.push(f); }
+      const pt = trackPart(t.name);
+      if (pt) { f.part = pt; f.label = `${n}-${pt}`; o.parts.push(f); }
+      else if (!o[t.kind]) o[t.kind] = f; else { f.part = o.parts.length + 1; o.parts.push(f); }
     });
     this.by = by;
   },
@@ -363,20 +360,22 @@ function renderList() {
       <div class="badge">${code(x.n)}</div>
       <div><h3>${esc(x.t)}</h3><div class="meta"><span class="chip">${x.act}막</span>${sc ? `<span class="chip">악보 ${pagesOf(sc) || ''}${pagesOf(sc) ? 'p' : ''}</span>` : ''}${x.k ? `<span class="blank" style="font-size:12.5px">${esc(x.k)}</span>` : ''}${x.note ? `<span class="chip">${esc(x.note)}</span>` : ''}${(o.mr && o.mr.note) ? `<span class="chip gold">MR ${esc(o.mr.note.replace('노래는 ', '').replace(' 시작해요', ' 시작'))}</span>` : ''}</div></div>
       <button class="btn" data-open="${x.n}">${sc ? '📄 악보' : '열기 ›'}</button>
+      ${CUES[x.n] ? `<div class="cue">${cueHtml(CUES[x.n])}</div>` : ''}
       <div class="acts">${kindBtn(x.n, o.ar, 'AR')}${kindBtn(x.n, o.mr, 'MR', 'mr')}${parts}${!o.ar && !o.mr && !o.parts.length ? '<span class="blank" style="font-size:13px">드라이브에 음원이 없어요</span>' : ''}</div>
     </div></div>`;
   }).join('') || '<div class="empty">찾는 넘버가 없어요.</div>';
   // 곡 이름으로 넘버를 못 찾은 음원(Time BGM, 파도 BGM, 핸드폰 진동 …)
   const etc = (by[0] || { parts: [] }).parts;
   if (etc.length && !words && !act) el('list').innerHTML += `<div class="card"><div class="num"><div class="badge">♫</div><div><h3>기타 음원</h3><div class="meta"><span class="blank" style="font-size:12.5px">BGM · 효과음 · 멘트</span></div></div>
-    <div class="acts">${etc.map(p => kindBtn(0, p, `${p.kind === 'mr' ? '🎼' : '🎧'} ${p.label}`, p.kind === 'mr' ? 'mr' : '')).join('')}</div></div></div>`;
+    <div class="acts">${etc.map(p => kindBtn(0, p, `${p.kind === 'mr' ? '🎼' : '🎧'} ${p.label}`, p.kind === 'mr' ? 'mr' : '')).join('')}</div>
+    ${(() => { const rows = etc.map(p => { const c = cueOfFile(p.name); return c ? [p.label, c[1], c[0]] : null; }).filter(Boolean); return rows.length ? `<div class="cue">${cueHtml(rows)}</div>` : ''; })()}</div></div>`;
 }
 const pageCount = store.get('mPages', {}) || {};
 const pagesOf = f => pageCount[f.id] || 0;
 function renderStat() {
   const L = files.list, c = k => L.filter(t => t.kind === k).length;
   el('stat').innerHTML = files.ok === false ? `⚠️ ${esc(files.err || '드라이브를 불러오지 못했어요.')}` :
-    `☁️ 구글 드라이브 "썸데이 음원" · AR ${c('ar')} · MR ${c('mr')} · 악보 ${c('score')}곡 <button class="pb" id="refresh" style="margin-left:6px">🔄</button>`;
+    `☁️ 구글 드라이브 "${esc(SHOW.name || '')} 음원" · AR ${c('ar')} · MR ${c('mr')} · 악보 ${c('score')}곡 <button class="pb" id="refresh" style="margin-left:6px">🔄</button>`;
 }
 el('actSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; act = +b.dataset.act; el('actSeg').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); renderList(); };
 el('q').oninput = e => { q = e.target.value; renderList(); };
@@ -422,13 +421,14 @@ async function openDetail(n, force) {
   const my = ++DV.token;
   window.scrollTo(0, 0);
   renderKinds(); ui();
+  el('cueBox').innerHTML = CUES[n] ? `<div class="cue cuebox">${cueHtml(CUES[n])}</div>` : '';
   el('links').innerHTML = `<button class="pb" id="stgBtn">📜 동선·대본에서 이 넘버 찾기</button><button class="pb" id="prBtn">🎤 이 넘버 대사·노래 연습</button>`;
   el('stgBtn').onclick = () => stagingFind(n);
   el('prBtn').onclick = () => { if (window.parent !== window) { try { window.parent.location.hash = 'practice'; return; } catch (e) {} } window.open('practice.html', '_blank'); };
   el('vids').innerHTML = ''; renderVids(n);
   el('pchips').innerHTML = ''; el('syncStat').textContent = ''; el('pgNow').textContent = '—';
   const o = files.by[n];
-  // 악보 PDF가 없는 넘버는 악보 칸을 숨겨요 (드라이브 "썸데이 음원/악보"에 "3. 동물처럼.pdf"처럼 올리면 생겨요)
+  // 악보 PDF가 없는 넘버는 악보 칸을 숨겨요 (드라이브 "○○ 음원/악보"에 넘버별 PDF를 올리면 생겨요)
   el('scoreCard').style.display = (o && o.score) || files.ok === false ? '' : 'none';
   const fl = el('follow') && el('follow').closest('label'); if (fl) fl.style.display = o && o.score ? '' : 'none';
   if (!o || !o.score) { el('pages').innerHTML = `<div class="empty">${files.ok === false ? '드라이브를 불러오지 못했어요.' : '이 넘버의 악보가 드라이브에 없어요.'}</div>`; return; }
