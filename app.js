@@ -26,7 +26,11 @@ const S = {
   archive:  { label:'공연 기록', hideTab:true, sort:'date', desc:true, fields:[['kind','종류','select:사진·영상|커튼콜·순서|후기|자료|기타'],['date','날짜','date'],['title','제목 (예: 1/30 첫공 사진)','text'],['url','링크 (구글 포토·드라이브·유튜브)','url'],['body','내용','textarea'],['who','올린 사람','text']] },
   info:     { label:'정보·링크', sort:'label', drive:true, table:true, fields:[['label','항목','text'],['value','내용','text'],['url','링크','url']] },
 };
-const SETTINGS = { label:'기본 정보', fields:[['venue','연습실 이름','text'],['director','팀 · 연출','text'],['map','지도 링크','url'],['folder','팀 공용 드라이브 폴더 링크','url'],['m_label','D-day 항목 이름 (예: 중간 점검)','text'],['m_date','D-day 항목 날짜','date']] };
+const SETTINGS = { label:'기본 정보', fields:[['venue','연습실 이름','text'],['director','팀 · 연출','text'],['map','지도 링크','url'],['folder','팀 공용 드라이브 폴더 링크','url'],['m_label','D-day 항목 이름 (예: 중간 점검)','text'],['m_date','D-day 항목 날짜','date'],['archived','🗄 기록 보관 모드 (공연이 끝나면 "보관 중" — 편집·노션 연동이 멈춰요)','select:|보관 중']] };
+// 기록 보관 모드: 공연이 끝난 뒤 읽기 전용. 공연 기록·건의함만 계속 쓸 수 있어요
+const ARCH_OPEN = ['archive', 'feedback'];
+const isArch = () => String(one('settings')?.data?.archived || '').trim() === '보관 중';
+const canEdit = sec => !isArch() || ARCH_OPEN.includes(sec);
 const PRIVATE  = { label:'비공개 정보 (팀원만 보임)', fields:[['door','연습실 비밀번호','text'],['memo','기타 메모','textarea']] };
 const STAGING_V = 3;  // staging.html을 바꿔 올릴 때 숫자를 올려주세요
 const PRACTICE_V = 20;
@@ -112,7 +116,21 @@ function renderHome() {
   const marks = [[st.m_label || '중간 점검', st.m_date], ['첫공', shows[0]?.data.date], ['막공', shows.at(-1)?.data.date]];
   $('#ddays').innerHTML = marks.map(([n,d]) => `<div><span><b>${esc(n)}</b><small>${esc(fmt(d))}</small></span><span class="${pd(d)?'':'blank'}">${dday(d)}</span></div>`).join('');
 
-  const up = upcoming(), nx = up[0]?.data, d = pd(nx?.date);
+  const up = upcoming();
+  document.body.classList.toggle('archived', isArch());
+  if (isArch()) {   // 공연이 끝난 뒤: 다음 연습 대신 공연 요약과 기록 바로가기
+    const f = shows[0]?.data, l = shows.at(-1)?.data, fd = pd(f?.date);
+    $('#ddays').innerHTML = '';
+    $('#hero').innerHTML = `
+    <div class="top"><span class="tag">ARCHIVE</span><span class="pill">기록 보관 중</span><span>${esc([f && fmt(f.date), l && l !== f && fmt(l.date)].filter(Boolean).join(' ~ '))}</span><span>· ${esc(f?.venue || st.venue || '')}</span></div>
+    <div class="hrow">
+      <div class="cal"><small>${fd ? fd.getFullYear() : ''}</small><strong>🎭</strong><small>${shows.length}회 공연</small></div>
+      <div><h2>${esc(SHOW.name || C.show || '')} 공연을 마쳤어요</h2>
+        <p>공연 기록 ${of('archive').length}개 · 연습영상 ${of('videos').length}개 · 연습노트 ${of('notes').length}개<br><span style="opacity:.75">사진·후기는 공연 기록에 계속 올릴 수 있어요</span></p></div>
+      <div class="acts"><a class="btn" href="#archive">🎞 공연 기록</a><a class="btn w" href="#videos">연습영상 →</a></div>
+    </div>`;
+  } else {
+  const nx = up[0]?.data, d = pd(nx?.date);
   $('#hero').innerHTML = `
     <div class="top"><span class="tag">NEXT CALL</span><span class="pill">예정</span>
       <span>${esc(nx ? time(nx) || '시간 미정' : '—')}</span><span>· ${esc(nx?.place || st.venue || '장소 미정')}</span>
@@ -124,6 +142,7 @@ function renderHome() {
         <p>${nx ? esc([nx.attend && '참석 ' + nx.attend, nx.numbers && '진행 ' + nx.numbers, nx.note].filter(Boolean).join(' · ') || `이번 주 포함 ${up.length}회 남음`) : '일정 탭에서 연습을 추가해주세요'}</p></div>
       <div class="acts"><a class="btn" href="#score">▶ 넘버 재생</a><a class="btn w" href="#schedule">일정 열기 →</a></div>
     </div>${nx && schedNums(nx).length ? `<div class="todaynums"><span>🎵 ${d && +d === +today() ? '오늘' : '이번'} 연습 넘버</span>${numChips(schedNums(nx))}</div>` : ''}`;
+  }
 
   renderMe(); renderNotesHome();
   const showToday = shows.find(x => iso(x.data.date) === isoToday());
@@ -134,6 +153,7 @@ function renderHome() {
   $('#videoMeta').textContent = `${of('videos').length}개 · 날짜별 아카이브`;
   const sd = of('showday').length;
   const idx = [['▦','연습 일정',`${up.length}회 예정`,'schedule'],['✎','연습노트',`${of('notes').length}개${newNotes().length ? ` · 새 글 ${newNotes().length}` : ''}`,'notes'],['◫','동선 · 대본',SHOW.stagingLabel || '정리본','staging'],['🎤','대사 연습','상대역 읽어주기 · 채점 · 녹음','practice'],['📊','연습 리포트','장면별로 누가 얼마나 연습했는지','report'],['♙','캐스팅 표',`배역 ${of('cast').length}개 · A/B/C팀`,'cast'],['▤','공연 · 정기일정',shows.map(x=>fmt(x.data.date).replace(/\(.\)/,'')).join(' · ')||'—','shows'],['🎛','음향·조명 큐시트','노래·음향·조명 순서 · 진행 모드','cues'],['✓','공연 당일 시트',sd ? `${sd}개 항목` : '콜타임 · 의상 · 소품','showday'],['⚿','정보 · 링크',`${of('info').length}개`,'info'],['💬','건의함 · 문제 신고',`${of('feedback').filter(x => x.data.status !== '해결').length}건 처리 중`,'feedback'],['🎞','공연 기록',of('archive').length ? `${of('archive').length}개 · 사진 · 커튼콜 · 후기` : '공연 후 사진 · 후기 모아두기','archive'],['🕘','변경 기록','누가 무엇을 고쳤는지','log']];
+  if (isArch()) { const k = idx.findIndex(x => x[3] === 'archive'); if (k > 0) idx.unshift(...idx.splice(k, 1)); }
   $('#index').innerHTML = idx.map(([i,n,m,h],k) => `<a class="item${k===idx.length-1&&idx.length%2?' full':''}" ${h === 'log' ? 'href="#" data-act="changelog"' : `href="#${h}"`}><span class="ic">${i}</span><b>${n}</b><small>${esc(m)}</small><small>→</small></a>`).join('');
 
   $('#venue').textContent = st.venue || '연습실 이름';
@@ -392,7 +412,7 @@ function logFill() {
 }
 
 // ---- 섹션 페이지 ----
-const acts = i => authed ? `<span class="acts2"><button class="mini" data-act="edit" data-id="${i.id}">편집</button><button class="mini del" data-act="del" data-id="${i.id}">삭제</button></span>` : '';
+const acts = i => authed && canEdit(i.section) ? `<span class="acts2"><button class="mini" data-act="edit" data-id="${i.id}">편집</button><button class="mini del" data-act="del" data-id="${i.id}">삭제</button></span>` : '';
 const driveId = u => (String(u || '').match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:[^#]*&)?id=)([\w-]{10,})/) || [])[1];
 const ytId = u => (String(u || '').match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|shorts\/|embed\/))([\w-]{11})/) || [])[1];
 const previewSrc = u => { const d = driveId(u), y = ytId(u); return d ? `https://drive.google.com/file/d/${d}/preview` : y ? `https://www.youtube.com/embed/${y}?enablejsapi=1&playsinline=1&origin=${encodeURIComponent(location.origin)}` : ''; };
@@ -542,8 +562,8 @@ const RENDER = {
 function table(sec, list) {
   const f = S[sec].fields.filter(x => x[2] !== 'url' && x[0] !== 'no' || (sec === 'numbers' && x[0] === 'no'));
   const hasExtra = S[sec].fields.some(x => x[2] === 'url');
-  return `<table class="stack"><thead><tr>${f.map(x => `<th>${esc(x[1])}</th>`).join('')}${hasExtra ? '<th>링크·파일</th>' : ''}${authed ? '<th></th>' : ''}</tr></thead><tbody>${
-    list.map(i => `<tr>${f.map(x => `<td data-l="${esc(x[1])}">${esc(x[2] === 'date' ? (i.data[x[0]] ? fmt(i.data[x[0]]) : '') : i.data[x[0]])}</td>`).join('')}${hasExtra ? `<td data-l="링크">${link(i.data.url)}</td>` : ''}${authed ? `<td>${acts(i)}</td>` : ''}</tr>`).join('')
+  return `<table class="stack"><thead><tr>${f.map(x => `<th>${esc(x[1])}</th>`).join('')}${hasExtra ? '<th>링크·파일</th>' : ''}${authed && canEdit(sec) ? '<th></th>' : ''}</tr></thead><tbody>${
+    list.map(i => `<tr>${f.map(x => `<td data-l="${esc(x[1])}">${esc(x[2] === 'date' ? (i.data[x[0]] ? fmt(i.data[x[0]]) : '') : i.data[x[0]])}</td>`).join('')}${hasExtra ? `<td data-l="링크">${link(i.data.url)}</td>` : ''}${authed && canEdit(sec) ? `<td>${acts(i)}</td>` : ''}</tr>`).join('')
   }</tbody></table>`;
 }
 
@@ -674,7 +694,7 @@ function renderStaging() {
 function renderScore(sub) {
   const list = sorted('score');
   const links = `<details class="past-box" ${list.length ? '' : 'open'}><summary>📎 팀이 올린 음원·악보 링크 ${list.length}개</summary>
-      <div class="page-hd" style="margin-top:8px">${folderBtn()}${authed ? `<button class="pbtn" data-act="add" data-sec="score">+ 추가</button>` : ''}</div>
+      <div class="page-hd" style="margin-top:8px">${folderBtn()}${authed && canEdit('score') ? `<button class="pbtn" data-act="add" data-sec="score">+ 추가</button>` : ''}</div>
       <div class="list">${list.length ? body('score', list) : '<div class="empty">아직 내용이 없어요.</div>'}</div></details>`;
   const fr = $('#page iframe[data-sec="score"]');
   if (fr) { $('#scoreLinks').innerHTML = links; if (sub) try { fr.contentWindow.location.hash = 'm=' + sub; } catch (e) {} return; }
@@ -697,7 +717,7 @@ function renderPage(sec, sub) {
   const priv = '';
   $('#page').innerHTML = `
     <div class="page-hd"><h1>${esc(s.label)}<small>${list.length}개</small></h1>${s.drive ? folderBtn() : ''}${extra}
-      ${authed && safeUrl(C.sheetUrl) ? `<a class="pbtn l" href="${esc(C.sheetUrl)}" target="_blank" rel="noopener">📊 시트에서 편집</a>` : ''}${authed ? `<button class="pbtn" data-act="add" data-sec="${sec}">+ 추가</button>` : '<button class="pbtn l" data-act="login">🔒 편집하려면 잠금 해제</button>'}</div>
+      ${authed && safeUrl(C.sheetUrl) ? `<a class="pbtn l" href="${esc(C.sheetUrl)}" target="_blank" rel="noopener">📊 시트에서 편집</a>` : ''}${authed && canEdit(sec) ? `<button class="pbtn" data-act="add" data-sec="${sec}">+ 추가</button>` : isArch() ? '<span class="pbtn l" style="cursor:default">🗄 기록 보관 중</span>' : '<button class="pbtn l" data-act="login">🔒 편집하려면 잠금 해제</button>'}</div>
     ${priv}${sec === 'videos' ? '<p class="blank" style="font-size:12.5px;margin:6px 0 0">🔗 노션 "전체 수업영상"과 연동돼요. 여기서 올리면 노션의 같은 날짜 표에, 노션 표에 넣으면 여기에 5분 안에 올라와요. 유튜브 링크를 넣어 주세요.<br>⏱ <b>＋ 구간 메모</b>로 "2:30 ' + esc(EX.mark || '등장') + '"처럼 표시해 두면, 누를 때 그 시점부터 재생돼요.</p>' : ''}${sec === 'schedule' ? '<p class="blank" style="font-size:12.5px;margin:6px 0 0">🔗 노션 「' + esc(SHOW.notionSched || '일정표') + '」와 연동돼요. 어느 쪽에서 추가·수정·삭제해도 5분 안에 반대쪽에 반영돼요(여기서 저장하면 바로). 참석·진행 넘버·메모는 사이트에만 있어요.</p>' : ''}${sec === 'archive' ? '<p class="blank" style="font-size:12.5px;margin:6px 0 0">공연 사진·영상 앨범 링크, 커튼콜 순서, 후기, 자료를 모아 두는 곳이에요. 사진은 구글 포토·드라이브 앨범을 만들어 "링크 공유"한 주소를 넣어 주세요.</p>' : ''}
     <div class="list">${list.length || sec === 'showday' ? body(sec, list) : '<div class="empty">아직 내용이 없어요.</div>'}</div>`;
   if (sec === 'notes') { setTimeout(() => { try { localStorage.setItem(SP + 'hub-notes-seen', String(Date.now())); } catch (e) {} renderTabs(); }, 1500); }

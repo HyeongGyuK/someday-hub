@@ -71,6 +71,9 @@ function doPost(e) {
     return withLock_(function () { return voiceIndex_(req, file); }, function () { try { file.file.setTrashed(true); } catch (e) {} });
   }
   if (req.action === 'voiceDelete') return withLock_(function () { return voiceDelete_(req.key, req.who); });
+  const ARCH_LOCK = { syncSave: 1, restore: 1, stagingSave: 1 };
+  if ((ARCH_LOCK[req.action] || ((req.action === 'save' || req.action === 'delete') && ARCHIVE_OPEN.indexOf(req.section) < 0)) && archived_())
+    return out_({ error: '공연이 끝나 기록 보관 중이에요. 고치려면 정보·링크 → 기본 정보 편집에서 "보관 모드"를 꺼 주세요.' });
   if (req.action === 'syncSave') return withLock_(function () { const r = syncSave_(req); if (r.ok) log_(req.who, '가사 싱크', 'sync', String(req.segKey || '').slice(0, 60), ''); return r; });
   if (req.action === 'restore') return withLock_(function () { const r = restore_(req.trashId); if (r.ok) log_(req.who, '복원', r.section, r.title, r.id); return r; });
   if (req.action === 'stagingSave') return withLock_(function () { const r = stagingSave_(req); if (r.ok) log_(req.who, '동선 공유본 저장', 'staging', req.note || '', ''); return r; });
@@ -667,7 +670,13 @@ function notionPush_(N, v) {
   }
 }
 
+// 기록 보관 모드: 기본정보 탭의 "보관 모드"가 "보관 중"이면 공연이 끝난 것 — 편집과 노션 연동을 멈춰요
+function archived_() {
+  try { const r = read_('settings').rows[0]; return !!(r && String(r.data.archived || '').trim() === '보관 중'); } catch (e) { return false; }
+}
+const ARCHIVE_OPEN = ['archive', 'feedback', 'settings'];   // 보관 중에도 쓸 수 있는 탭 (공연 기록·건의함·기본정보)
 function notionSync() {
+  if (archived_()) return { skipped: '기록 보관 중이라 노션과 맞추지 않아요.' };
   if (!PropertiesService.getScriptProperties().getProperty('NOTION_TOKEN')) return { skipped: '노션 연동이 설정되지 않았어요.' };
   const cache = CacheService.getScriptCache();
   if (cache.get('notionSyncRunning')) return { skipped: '이미 맞추는 중이에요.' };
