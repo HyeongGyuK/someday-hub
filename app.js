@@ -18,6 +18,7 @@ const S = {
   staging:  { label:'동선·대본', custom:true, fields:[] },
   practice: { label:'대사 연습', custom:true, fields:[] },
   cues:     { label:'큐시트', custom:true, hideTab:true, fields:[] },
+  report:   { label:'연습 리포트', custom:true, hideTab:true, fields:[] },
   cast:     { label:'캐스팅', sort:'no', fields:[['no','순서','text'],['role','배역','text'],['a',(SHOW.castCols || {}).a || 'A팀','text'],['b',(SHOW.castCols || {}).b || 'B팀','text'],['c',(SHOW.castCols || {}).c || 'C팀','text'],['all','전 팀 공통 (팀 구분 없을 때)','text'],['note','비고','text']] },
   shows:    { label:'공연일정', sort:'date', table:true, fields:[['date','날짜','date'],['time','시간','time'],['venue','장소','text'],['note','메모','text']] },
   feedback: { label:'건의함', hideTab:true, sort:'date', desc:true, hidden:['at'], fields:[['kind','종류','select:문제 신고|건의|질문'],['title','제목 (예: 아이폰에서 녹음이 안 돼요)','text'],['body','자세히 (어느 화면에서, 무엇을 눌렀더니 어떻게 됐는지)','textarea'],['who','이름','text'],['device','기기 (예: 아이폰 15 사파리)','text'],['status','처리','select:접수|확인 중|해결'],['date','날짜','date']] },
@@ -132,7 +133,7 @@ function renderHome() {
   $('#scoreMeta').textContent = SHOW.musicMeta || `${Object.keys(NUMS).length}곡 · AR · MR`;
   $('#videoMeta').textContent = `${of('videos').length}개 · 날짜별 아카이브`;
   const sd = of('showday').length;
-  const idx = [['▦','연습 일정',`${up.length}회 예정`,'schedule'],['✎','연습노트',`${of('notes').length}개${newNotes().length ? ` · 새 글 ${newNotes().length}` : ''}`,'notes'],['◫','동선 · 대본',SHOW.stagingLabel || '정리본','staging'],['🎤','대사 연습','상대역 읽어주기 · 채점 · 녹음','practice'],['♙','캐스팅 표',`배역 ${of('cast').length}개 · A/B/C팀`,'cast'],['▤','공연 · 정기일정',shows.map(x=>fmt(x.data.date).replace(/\(.\)/,'')).join(' · ')||'—','shows'],['🎛','음향·조명 큐시트','노래·음향·조명 순서 · 진행 모드','cues'],['✓','공연 당일 시트',sd ? `${sd}개 항목` : '콜타임 · 의상 · 소품','showday'],['⚿','정보 · 링크',`${of('info').length}개`,'info'],['💬','건의함 · 문제 신고',`${of('feedback').filter(x => x.data.status !== '해결').length}건 처리 중`,'feedback'],['🎞','공연 기록',of('archive').length ? `${of('archive').length}개 · 사진 · 커튼콜 · 후기` : '공연 후 사진 · 후기 모아두기','archive'],['🕘','변경 기록','누가 무엇을 고쳤는지','log']];
+  const idx = [['▦','연습 일정',`${up.length}회 예정`,'schedule'],['✎','연습노트',`${of('notes').length}개${newNotes().length ? ` · 새 글 ${newNotes().length}` : ''}`,'notes'],['◫','동선 · 대본',SHOW.stagingLabel || '정리본','staging'],['🎤','대사 연습','상대역 읽어주기 · 채점 · 녹음','practice'],['📊','연습 리포트','장면별로 누가 얼마나 연습했는지','report'],['♙','캐스팅 표',`배역 ${of('cast').length}개 · A/B/C팀`,'cast'],['▤','공연 · 정기일정',shows.map(x=>fmt(x.data.date).replace(/\(.\)/,'')).join(' · ')||'—','shows'],['🎛','음향·조명 큐시트','노래·음향·조명 순서 · 진행 모드','cues'],['✓','공연 당일 시트',sd ? `${sd}개 항목` : '콜타임 · 의상 · 소품','showday'],['⚿','정보 · 링크',`${of('info').length}개`,'info'],['💬','건의함 · 문제 신고',`${of('feedback').filter(x => x.data.status !== '해결').length}건 처리 중`,'feedback'],['🎞','공연 기록',of('archive').length ? `${of('archive').length}개 · 사진 · 커튼콜 · 후기` : '공연 후 사진 · 후기 모아두기','archive'],['🕘','변경 기록','누가 무엇을 고쳤는지','log']];
   $('#index').innerHTML = idx.map(([i,n,m,h],k) => `<a class="item${k===idx.length-1&&idx.length%2?' full':''}" ${h === 'log' ? 'href="#" data-act="changelog"' : `href="#${h}"`}><span class="ic">${i}</span><b>${n}</b><small>${esc(m)}</small><small>→</small></a>`).join('');
 
   $('#venue').textContent = st.venue || '연습실 이름';
@@ -407,20 +408,79 @@ const common = d => d.all || (d.a && d.a === d.b && d.a === d.c ? d.a : '');
 const TEAM = [['a','A팀','앙상블 B'],['b','B팀','앙상블 C'],['c','C팀','앙상블 A']];
 let castTeam = 'all', sdMine = false, sdScene = false;
 // ---- 장면 목록 (동선·대본 정리본의 탭 이름) — 공연 당일 시트를 장면 순서로 보기 ----
-let SCENES = [], scenesAsked = false;
+let SCENES = [], scenesAsked = false, stgStateP = null;
+// 동선·대본: 팀 공유본(☁️)과 정리본 파일 중 최신 것
+const stgState = () => stgStateP || (stgStateP = (async () => {
+  await stagingPrepare();
+  let st = null;
+  try { if (window.__STAGING_SHARED_JSON__) st = JSON.parse(window.__STAGING_SHARED_JSON__); } catch (e) {}
+  let file = null; try { file = stagingState(await (await fetch('staging.html?v=' + STAGING_V)).text()); } catch (e) {}
+  if (!st || (file && (+file.lastSavedAt || 0) > (+st.lastSavedAt || 0))) st = file || st;
+  return st;
+})());
 async function loadScenes() {
   if (scenesAsked) return; scenesAsked = true;
   try {
-    await stagingPrepare();
-    let st = null;
-    try { if (window.__STAGING_SHARED_JSON__) st = JSON.parse(window.__STAGING_SHARED_JSON__); } catch (e) {}
-    let file = null; try { file = stagingState(await (await fetch('staging.html?v=' + STAGING_V)).text()); } catch (e) {}
-    if (!st || (file && (+file.lastSavedAt || 0) > (+st.lastSavedAt || 0))) st = file || st;
+    const st = await stgState();
     SCENES = ((st && st.tabs) || []).map(t => htmlToText(t.tabName || t.title || '')).filter(Boolean);
     const f = S.showday.fields.find(x => x[0] === 'scene');
     if (f && SCENES.length) f[2] = 'select:|' + SCENES.join('|');
     if (location.hash.startsWith('#showday')) render();
   } catch (e) {}
+}
+
+// ---- 연습 리포트: 진도를 공유한 사람 기준, 장면별로 누가 얼마나 연습했는지 ----
+let repTeam = 'all';
+async function renderReport() {
+  $('#page').innerHTML = `<div class="page-hd"><h1>연습 리포트<small>진도를 공유한 사람 기준 · 장면별 최고 점수</small></h1><button class="pbtn l" data-act="teamProg">👥 사람별 진도</button><button class="pbtn" data-act="repShare">📤 요약 공유</button></div><div id="rep" class="rep"><div class="empty">불러오는 중…</div></div>`;
+  let prog = [], st = null;
+  try { prog = (await (await fetch(API + '?action=progress')).json()).progress || []; } catch (e) {}
+  try { st = await stgState(); } catch (e) {}
+  if (!location.hash.startsWith('#report')) return;
+  const box = $('#rep');
+  if (!st) { box.innerHTML = '<div class="empty">동선·대본 정리본을 불러오지 못했어요.</div>'; return; }
+  const S0 = parseScript(stateToScript(st).text), segs = songSegments(S0.lines);
+  // 장면마다 나오는 배역과 넘버
+  const scenes = S0.scenes.map(name => {
+    const L = S0.lines.filter(l => l.scene === name);
+    const roles = new Set(); L.forEach(l => { if (l.type === 'dialogue') tokens(l.role).forEach(t => { if (!GROUP.has(t) && !GROUP.has(t.toUpperCase())) roles.add(t); }); });
+    const nums = [...new Set(segs.filter(g => S0.lines[g.start] && S0.lines[g.start].scene === name).map(g => g.num))];
+    return { name, roles, nums, lines: L.filter(l => l.type === 'dialogue').length };
+  }).filter(x => x.lines);
+  const by = {}; prog.forEach(r => { (by[r.who] = by[r.who] || { who: r.who, team: r.team, roles: String(r.roles || '').split(/[,·/\s]+/).filter(Boolean), rows: {} }).rows[r.scene] = r; });
+  const people = Object.values(by).filter(p => repTeam === 'all' || p.team === repTeam);
+  const wk = Date.now() - 7 * 864e5, recent = people.filter(p => Object.values(p.rows).some(r => r.at >= wk)).length;
+  const inScene = (p, sc) => p.roles.some(r => sc.roles.has(r));
+  // 장면 이름이 바뀌어도 같은 번호(#04)면 같은 장면으로 봐요
+  people.forEach(p => scenes.forEach(sc => { if (p.rows[sc.name]) return; const n = sceneNo(sc.name.replace(/^SCENE\s*/i, '')); const k = n === null ? null : Object.keys(p.rows).find(x => sceneNo(x.replace(/^SCENE\s*/i, '')) === n); if (k) p.rows[sc.name] = p.rows[k]; }));
+  const shows = sorted('shows').filter(x => pd(x.data.date) && pd(x.data.date) >= today()), dd = shows[0] ? Math.round((pd(shows[0].data.date) - today()) / 864e5) : null;
+  const rows = scenes.map(sc => {
+    const who = people.filter(p => inScene(p, sc)), did = who.filter(p => p.rows[sc.name]);
+    const avg = did.length ? Math.round(did.reduce((a, p) => a + p.rows[sc.name].best, 0) / did.length) : null;
+    return { sc, who, did, avg, miss: who.filter(p => !p.rows[sc.name]), low: did.filter(p => p.rows[sc.name].best < 70) };
+  });
+  window.__REP__ = { rows, people, recent, dd };
+  const teamChips = [['all', '전체'], ['A', 'A팀'], ['B', 'B팀'], ['C', 'C팀']].map(([k, l]) => `<button class="team-chip t-${k === 'all' ? 'all' : k.toLowerCase()}" data-act="repTeam" data-t="${k}" aria-pressed="${repTeam === k}">${l}</button>`).join('');
+  if (!people.length) { box.innerHTML = `<div class="teams">${teamChips}</div><div class="empty">아직 진도를 공유한 사람이 없어요.<br><small>홈의 "내 정보"에서 <b>📣 내 진도를 팀에 공유하기</b>를 켜면, 대사 연습 점수가 여기 모여요.</small></div>`; return; }
+  const color = v => v === null ? 'var(--mute)' : v >= 80 ? '#2b8a3e' : v >= 60 ? '#e67700' : '#c92a2a';
+  const weak = rows.filter(r => r.who.length && (r.avg === null || r.avg < 60 || r.miss.length > r.who.length / 2));
+  box.innerHTML = `<div class="teams">${teamChips}</div>
+    <div class="rep-sum"><div><b>${people.length}</b><small>공유한 사람</small></div><div><b>${recent}</b><small>최근 7일 연습</small></div><div><b>${weak.length}</b><small>더 연습할 장면</small></div>${dd !== null ? `<div><b>D-${dd}</b><small>첫 공연</small></div>` : ''}</div>
+    ${rows.map(r => `<div class="rep-row${weak.includes(r) ? ' weak' : ''}">
+      <div class="rep-hd"><b>${esc(r.sc.name)}</b>${r.sc.nums.map(n => `<a class="chip" href="#score:${n}">M${n}</a>`).join('')}</div>
+      <div class="rep-bar"><i style="width:${r.avg || 0}%;background:${color(r.avg)}"></i></div>
+      <small>${r.who.length ? `나오는 사람 ${r.who.length}명 중 <b>${r.did.length}명</b> 연습 · 평균 <b style="color:${color(r.avg)}">${r.avg === null ? '—' : r.avg + '%'}</b>` : '공유한 사람 중 이 장면에 나오는 사람이 없어요'}</small>
+      ${r.miss.length ? `<small class="rep-miss">아직 안 함: ${r.miss.map(p => esc(p.who)).join(', ')}</small>` : ''}
+      ${r.low.length ? `<small class="rep-low">70% 아래: ${r.low.map(p => `${esc(p.who)} ${p.rows[r.sc.name].best}%`).join(', ')}</small>` : ''}
+      <a class="blank rep-go" href="#practice" data-act="practiceScene" data-scene="${esc(r.sc.name)}">🎤 이 장면 연습 →</a></div>`).join('')}
+    <p class="blank" style="font-size:12px">진도는 <b>대사 연습</b>에서 장면을 3줄 넘게 연습하면 기록돼요. 공유를 켠 사람만 보이고, 배역은 각자 대사 연습에서 고른 배역 기준이에요.</p>`;
+}
+function reportShare() {
+  const R = window.__REP__; if (!R) return;
+  const weak = R.rows.filter(r => r.who.length && (r.avg === null || r.avg < 60 || r.miss.length > r.who.length / 2));
+  const txt = `[${SK} 연습 리포트${R.dd !== null ? ' · 첫 공연 D-' + R.dd : ''}]\n공유한 사람 ${R.people.length}명 · 최근 7일 연습 ${R.recent}명\n` +
+    (weak.length ? '\n■ 더 연습하면 좋은 장면\n' + weak.map(r => `· ${r.sc.name} — 평균 ${r.avg === null ? '기록 없음' : r.avg + '%'}${r.miss.length ? ` (아직: ${r.miss.map(p => p.who).join(', ')})` : ''}`).join('\n') : '\n모든 장면이 고르게 연습되고 있어요 👏');
+  shareOut(txt, 'report');
 }
 const sceneNo = v => { const m = String(v || '').match(/#?\s*(\d{1,2})/); return m ? +m[1] : null; };
 // 장면 칸 값 → 정리본 순서 (이름이 그대로 같거나, 같은 번호로 시작하면)
@@ -625,6 +685,7 @@ function renderScore(sub) {
     <div id="scoreLinks">${links}</div>`;
 }
 function renderPage(sec, sub) {
+  if (sec === 'report') return renderReport();
   if (sec === 'showday') loadScenes();
   if (sec === 'score') return renderScore(sub);
   if (S[sec].custom) return renderEmbed(sec, sub);
@@ -763,6 +824,8 @@ document.addEventListener('click', e => {
      stgWindow: async () => { await stagingPrepare(); window.open('staging.html?v=' + STAGING_V, '_blank'); },
      restore: async () => { b.disabled = true; b.textContent = '되돌리는 중…'; try { await api({ action: 'restore', trashId: b.dataset.trash }); await load(); b.textContent = '✅ 되돌렸어요'; setTimeout(() => trashFill && trashFill(), 900); } catch (err) { b.disabled = false; b.textContent = '되돌리기'; alert(err.message); } },
      practiceScene: () => { try { localStorage.setItem(SP + 'lp-scene', JSON.stringify(b.dataset.scene)); } catch (e) {} const fr = $('#page iframe[data-sec="practice"]'); if (fr) fr.remove(); location.hash = 'practice'; },
+     repTeam: () => { repTeam = b.dataset.t; renderReport(); },
+     repShare: reportShare,
      sdScene: () => { sdScene = !sdScene; try { localStorage.setItem(SP + 'hub-sdscene', sdScene ? '1' : '0'); } catch (e) {} render(); },
      sdMine: () => { sdMine = !sdMine; try { localStorage.setItem(SP + 'hub-sdmine', sdMine ? '1' : '0'); } catch (e) {} render(); },
      sdReset: () => { if (confirm('이 기기의 체크를 모두 풀까요?')) { try { localStorage.removeItem(SP + 'hub-check'); } catch (e) {} render(); } }})[b.dataset.act]?.();
