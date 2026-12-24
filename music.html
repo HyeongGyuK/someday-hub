@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>🎼 음악 · 썸데이 8차</title>
+<script src="config.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
+<style>
+:root{--ink:#1d1d1f;--sub:#6e6e73;--line:#e5e5ea;--bg:#f5f5f7;--card:#fff;--gold:#b08d3c;--goldbg:#fbf6ea;--violet:#7c3aed;--blue:#1c7ed6}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.5;word-break:keep-all;padding-bottom:84px}
+button,select,input{font:inherit;color:inherit}
+.hidden{display:none!important}
+.wrap{max-width:900px;margin:0 auto;padding:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin:0 0 10px}
+.blank{color:var(--sub)}
+.stat{font-size:13px;color:var(--sub)}
+.top{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.seg{display:inline-flex;background:#f2f2f7;border-radius:12px;padding:3px}
+.seg button{border:0;background:none;padding:6px 12px;border-radius:9px;cursor:pointer;font-size:14px}
+.seg button[aria-pressed="true"]{background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.1);font-weight:700}
+.search{flex:1;min-width:160px;border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:#fafafa}
+.chip{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:1px 8px;font-size:12px;background:#fafafa;color:var(--sub);white-space:nowrap}
+.chip.gold{background:var(--goldbg);border-color:#ead9a8;color:#7a5c12}
+.chip.vio{background:#f3e8ff;border-color:#dcc8ff;color:#5b21b6}
+.num{display:grid;grid-template-columns:auto 1fr auto;gap:4px 12px;align-items:center}
+.badge{width:46px;height:46px;border-radius:12px;background:#f2f2f7;display:grid;place-items:center;font-weight:800;font-size:13px;font-family:ui-monospace,Menlo,monospace}
+.num h3{margin:0;font-size:16px}
+.num .meta{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:2px}
+.num .acts{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:10px;margin-top:8px}
+.pb{border:1px solid var(--line);background:#fff;border-radius:10px;padding:5px 11px;cursor:pointer;font-size:13.5px;white-space:nowrap}
+.pb.mr{background:var(--goldbg);border-color:#ead9a8}
+.pb.on{background:#111;color:#fff;border-color:#111}
+.pb:disabled{opacity:.45;cursor:default}
+.btn{border:1px solid var(--line);background:#fff;border-radius:12px;padding:8px 14px;cursor:pointer;font-size:14px;white-space:nowrap}
+.btn.dark{background:#111;color:#fff;border-color:#111}
+.btn.vio{background:var(--violet);color:#fff;border-color:var(--violet)}
+/* 상세 */
+.dhead{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.dhead select{flex:1;min-width:180px;border:1px solid var(--line);border-radius:12px;padding:8px 10px;background:#fff;font-weight:700}
+.player{display:flex;gap:10px;align-items:center;margin-top:10px}
+.player .pp{width:46px;height:46px;border-radius:50%;border:0;background:#111;color:#fff;font-size:18px;cursor:pointer;flex:none}
+.player input[type=range]{flex:1;accent-color:#111}
+.player .tm{font-size:12.5px;color:var(--sub);font-variant-numeric:tabular-nums;white-space:nowrap}
+.kinds{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.ck{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--sub);cursor:pointer}
+.sbar{position:sticky;top:0;z-index:3;display:flex;gap:6px;align-items:center;flex-wrap:wrap;background:rgba(255,255,255,.96);backdrop-filter:blur(6px);border-bottom:1px solid var(--line);padding:8px 10px;margin:-14px -14px 10px;border-radius:16px 16px 0 0}
+.pchips{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:thin}
+.pchip{flex:none;border:1px solid var(--line);background:#fff;border-radius:10px;padding:3px 9px;font-size:12.5px;cursor:pointer;font-variant-numeric:tabular-nums}
+.pchip.cur{background:var(--goldbg);border-color:var(--gold);font-weight:700}
+.pchip .t{color:var(--sub);margin-right:4px}
+.pages{display:flex;flex-direction:column;gap:12px;align-items:center;background:#ececf0;border-radius:12px;padding:12px;min-height:200px}
+.pg{scroll-margin-top:112px;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.12);border-radius:4px;position:relative;max-width:100%;outline:3px solid transparent;transition:outline-color .2s}
+.pg.cur{outline-color:var(--gold)}
+.pg canvas{display:block;width:100%;height:auto;border-radius:4px}
+.pg .no{position:absolute;top:6px;left:8px;font-size:11px;color:#999}
+.tapbox{border:1px dashed #c4b5fd;background:#faf5ff;border-radius:12px;padding:10px;margin:8px 0}
+.tap{display:block;width:100%;padding:16px;border:0;border-radius:12px;background:var(--violet);color:#fff;font-size:17px;font-weight:700;cursor:pointer;margin-top:8px}
+.mini{position:fixed;left:0;right:0;bottom:0;z-index:9;background:#111;color:#fff;padding:10px 14px calc(10px + env(safe-area-inset-bottom));display:flex;gap:10px;align-items:center}
+.mini b{font-size:14px}.mini small{color:#bbb;display:block;font-size:12px}
+.mini .pp{width:38px;height:38px;border-radius:50%;border:0;background:#fff;color:#111;font-size:15px;flex:none;cursor:pointer}
+.mini .x{border:0;background:none;color:#aaa;font-size:20px;cursor:pointer}
+.mini .bar{position:absolute;left:0;top:0;height:2px;background:var(--gold)}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#111;color:#fff;padding:9px 14px;border-radius:12px;font-size:14px;z-index:20;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw}
+.toast.on{opacity:1}
+.empty{padding:30px;text-align:center;color:var(--sub)}
+@media (max-width:560px){.badge{width:40px;height:40px;font-size:12px}.num h3{font-size:15px}.player .pp{width:42px;height:42px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- 목록 -->
+  <section id="listView">
+    <div class="card">
+      <div class="top">
+        <div class="seg" id="actSeg"><button data-act="0" aria-pressed="true">전체</button><button data-act="1">1막</button><button data-act="2">2막</button></div>
+        <input class="search" id="q" placeholder="🔍 넘버 · 제목 검색" type="search">
+      </div>
+      <div class="stat" id="stat" style="margin-top:8px">구글 드라이브에서 불러오는 중…</div>
+    </div>
+    <div id="list"></div>
+  </section>
+
+  <!-- 상세 -->
+  <section id="detailView" class="hidden">
+    <div class="card">
+      <div class="dhead">
+        <button class="btn" id="backBtn">‹ 목록</button>
+        <select id="numSel" aria-label="넘버 고르기"></select>
+      </div>
+      <div class="kinds" id="kinds"></div>
+      <div class="player">
+        <button class="pp" id="pp" aria-label="재생">▶</button>
+        <input type="range" id="seek" min="0" max="1000" value="0" aria-label="재생 위치">
+        <span class="tm" id="tm">0:00 / 0:00</span>
+      </div>
+      <div class="kinds" style="justify-content:space-between">
+        <label class="ck"><input type="checkbox" id="keepPos" checked> AR↔MR 바꿀 때 재생 위치 유지</label>
+        <label class="ck"><input type="checkbox" id="follow" checked> 🎼 악보 자동 넘김</label>
+      </div>
+      <div class="stat" id="dstat" style="margin-top:6px"></div>
+      <div class="kinds" id="links" style="border-top:1px solid var(--line);padding-top:10px;margin-top:10px"></div>
+      <div id="vids"></div>
+    </div>
+
+    <div class="card" id="scoreCard">
+      <div class="sbar">
+        <b style="font-size:14px">악보</b> <span class="stat" id="pgNow">—</span>
+        <span style="flex:1"></span>
+        <button class="pb" id="zoomOut" aria-label="작게">－</button><span class="stat" id="zoomVal">100%</span><button class="pb" id="zoomIn" aria-label="크게">＋</button>
+        <button class="pb" id="prevPg" aria-label="이전 페이지">‹</button><button class="pb" id="nextPg" aria-label="다음 페이지">›</button>
+        <button class="pb" id="timingBtn">⏱ 타이밍 편집</button>
+        <button class="pb" id="pdfBtn">⬇ PDF</button>
+      </div>
+      <div class="pchips" id="pchips"></div>
+      <div class="stat" id="syncStat" style="margin-bottom:6px"></div>
+      <div id="tapBox" class="tapbox hidden">
+        <b>⏱ 악보 넘김 타이밍 맞추기</b>
+        <p class="stat" style="margin:4px 0 0">노래를 처음부터 틀어요. 악보의 <b>다음 페이지가 시작될 때</b> 보라색 버튼을 누르세요. 끝까지 하면 저장돼서 <b>모두가</b> 같은 타이밍으로 넘겨 봐요. (PC는 스페이스바)</p>
+        <button class="tap" id="tapBtn">👆 2페이지 시작</button>
+        <div class="kinds"><button class="pb" id="tapUndo">↩ 한 번 취소</button><button class="pb" id="tapSave">✅ 여기까지 저장</button><button class="pb" id="tapStop">✖ 그만하기</button><button class="pb hidden" id="histBtn">↩ 예전 타이밍</button></div>
+      </div>
+      <div class="pages" id="pages"><div class="empty">악보를 불러오는 중…</div></div>
+    </div>
+  </section>
+</div>
+
+<div class="mini hidden" id="mini">
+  <div class="bar" id="miniBar"></div>
+  <button class="pp" id="miniPP" aria-label="재생/일시정지">⏸</button>
+  <div style="flex:1;min-width:0;cursor:pointer" id="miniOpen"><b id="miniT"></b><small id="miniS"></small></div>
+  <button class="x" id="miniX" aria-label="닫기">✕</button>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+{
+const $ = s => document.querySelector(s), el = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const CLOUD = (window.HUB_CONFIG && HUB_CONFIG.scriptUrl) || '';
+const mmss = s => !isFinite(s) ? '0:00' : `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+const mb = n => (n / 1048576).toFixed(1) + 'MB';
+let toastT; const toast = m => { const t = el('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2600); };
+const store = { get(k, d) { try { const v = localStorage.getItem('sd-lp-' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('sd-lp-' + k, JSON.stringify(v)); } catch (e) {} } };
+const myName = () => store.get('myName', '') || '';
+
+// ── 넘버 목록 (「SOMEDAY」 8차 대본) ──
+const NUMS = [
+  { n: 1, t: '스물이 되면', k: '', act: 1 },
+  { n: 2, t: '당신의 이야기를 말해줘요', k: '당이말', act: 1 },
+  { n: 3, t: '동물처럼', k: '', act: 1 },
+  { n: 4, t: '이건 운명일 거야', k: '', act: 1 },
+  { n: 5, t: '너한테 말하는 게 꼭 나한테 말하는 것 같아', k: '너말나말', act: 1 },
+  { n: 6, t: '곤충처럼', k: '', act: 1 },
+  { n: 7, t: 'Someday', k: '', act: 1 },
+  { n: 8, t: '그 날은 집에 있는 겁니다', k: '그날집', act: 1 },
+  { n: 9, t: '보드카', k: '지해·연수 / 지해·이암', act: 2 },
+  { n: 10, t: '나는 해바라기의 뒷면이다', k: '', act: 2 },
+  { n: 11, t: '이암 메들리', k: '칵테일 사랑 · 날 떠나지마 · 그냥 걸었어', act: 2 },
+  { n: 12, t: '하고 싶은 말', k: '', act: 2 },
+  { n: 13, t: '나의 바람', k: '', act: 2 },
+  { n: 14, t: '지해의 노래', k: '', act: 2 },
+  { n: 15, t: '생선처럼', k: '', act: 2 },
+  { n: 16, t: '커튼콜', k: '', act: 2 }
+];
+const numOf = n => NUMS.find(x => x.n === n);
+// 동선·대본 검색어, 연습 영상 제목에서 찾을 말
+const FIND = { 1: '스물이 되면', 2: '당신의 이야기를', 3: '동물처럼', 4: '이건 운명', 5: '너한테 말하는', 6: '곤충처럼', 7: 'Someday', 8: '그 날은 집에', 9: '보드카', 10: '해바라기', 11: '이암 메들리', 12: '하고 싶은 말', 13: '나의 바람', 14: '지해의 노래', 15: '생선처럼', 16: '커튼콜' };
+const VRE = { 1: /스물\s*이\s*되면/i, 2: /당신의\s*이야기|당이말/i, 3: /동물\s*처럼/i, 4: /이건\s*운명/i, 5: /너한테\s*말하는|너말나말/i, 6: /곤충\s*처럼/i, 7: /\bsome\s*day\b/i, 8: /그\s*날은\s*집|그날집/i, 9: /보드카/i, 10: /해바라기/i, 11: /이암\s*메들리|칵테일|날\s*떠나지|그냥\s*걸었/i, 12: /하고\s*싶은\s*말|하싶말/i, 13: /나의\s*바람/i, 14: /지해의\s*노래/i, 15: /생선\s*처럼/i, 16: /커튼\s*콜/i };
+// 음원 파일 → 넘버. 파일 앞 번호는 예전 순서라 곡 이름으로 먼저 찾아요 (예: "M4-1.동물처럼_MR.mp3" → 3번 동물처럼)
+const TRACK_RE = [[16, /커튼\s*_?콜/], [15, /생선/], [14, /지해의\s*_?노래/], [13, /나의\s*_?바람/], [12, /하고\s*_?싶은\s*_?말/], [11, /이암\s*_?메들리|칵테일|날\s*_?떠나지|그냥\s*_?걸었/], [10, /해바라기/], [9, /보드카/], [8, /그\s*_?날은\s*_?집|그날집/], [6, /곤충/], [5, /너한테\s*_?말하는/], [4, /이건\s*_?운명/], [3, /동물\s*_?처럼/], [2, /당신의\s*_?이야기/], [1, /스물\s*_?이?\s*_?되면/], [7, /some\s*_?day(?!\s*_?멘트)|썸데이(?!\s*_?멘트)/i]];
+function trackNum(name) {
+  const base = String(name).replace(/\.\w+$/, '').normalize('NFC');
+  for (const [n, re] of TRACK_RE) if (re.test(base)) return n;
+  return 0;   // 앞 번호는 예전 순서라 믿지 않아요 → BGM·효과음은 "기타 음원"으로
+}
+const shortName = name => String(name).normalize('NFC').replace(/\.\w+$/, '').replace(/^\s*M?\d+(-\d+)?\s*[._ -]*/i, '').replace(/_/g, ' ').replace(/\s*\b(MR|AR)\b\s*/gi, ' ').trim();
+const numsIn = v => [...new Set(String(v || '').split(/[^0-9]+/).map(Number).filter(Boolean))];
+const hub = { items: null, async load() {
+  if (!this.items) { try { this.items = JSON.parse(localStorage.getItem('sd-hub-cache') || '[]'); } catch (e) { this.items = []; } }
+  if (!this.fresh && CLOUD) { this.fresh = true; try { const j = await gasJSON(CLOUD); if (j.items) this.items = j.items; } catch (e) {} }
+  return this.items;
+} };
+async function renderVids(n) {
+  const all = (await hub.load()).filter(i => i.section === 'videos');
+  if (DV.n !== n) return;
+  const vs = all.filter(i => numsIn(i.data.numbers).includes(n) || (!i.data.numbers && VRE[n] && VRE[n].test(i.data.title || '')))
+    .sort((a, b) => String(b.data.date || '').localeCompare(String(a.data.date || '')));
+  el('vids').innerHTML = vs.length ? `<div class="stat" style="margin:10px 0 4px">🎬 관련 연습 영상 ${vs.length}개</div>` + vs.slice(0, 8).map(i => `<a class="pb" style="display:inline-block;margin:0 6px 6px 0;text-decoration:none" href="${esc(i.data.url || '#')}" target="_blank" rel="noopener">▶ ${esc(i.data.date || '')} ${esc(i.data.title || '연습 영상')}</a>`).join('')
+    : `<div class="stat" style="margin-top:10px">🎬 연결된 연습 영상이 없어요. 허브 <b>연습영상</b> 탭에서 영상의 "관련 넘버"에 ${n}을 넣으면 여기에 떠요.</div>`;
+}
+function stagingFind(n) {
+  const q = FIND[n] || '';
+  if (window.parent !== window) { try { window.parent.location.hash = 'staging:' + encodeURIComponent(q); return; } catch (e) {} }
+  window.open('index.html#staging:' + encodeURIComponent(q), '_blank');
+}
+const code = n => 'M' + n;
+
+// ── 서버 요청 (바쁘면 다시 시도) ──
+async function gasJSON(url, readText) {
+  let last;
+  for (let n = 0; n < 4; n++) {
+    if (n) await new Promise(r => setTimeout(r, 1200 * 2 ** (n - 1) + Math.random() * 1500));
+    let text;
+    try { const r = await fetch(url); text = readText ? await readText(r) : await r.text(); } catch (e) { last = e; continue; }
+    let j; try { j = JSON.parse(text); } catch (e) { last = new Error('서버가 바빠요. 잠시 후 다시 시도해 주세요.'); continue; }
+    if (j && j.error && j.retry) { last = new Error(j.error); continue; }
+    return j;
+  }
+  throw last || new Error('연결 문제');
+}
+async function gasPost(body) {
+  for (let n = 0; n < 4; n++) {
+    if (n) await new Promise(r => setTimeout(r, 1200 * 2 ** (n - 1) + Math.random() * 1500));
+    try { const j = JSON.parse(await (await fetch(CLOUD, { method: 'POST', body: JSON.stringify(body) })).text()); if (j.error && j.retry) continue; return j; } catch (e) {}
+  }
+  return { error: '저장하지 못했어요' };
+}
+
+// ── 기기 저장소 (대사 연습과 같은 저장소를 같이 써요: 한 번 받은 음원은 양쪽에서 바로 나와요) ──
+function idbOpen(name, stores) {
+  return new Promise((res, rej) => {
+    if (!window.indexedDB) return rej(new Error('no idb'));
+    let done = false; const fin = (f, v) => { if (!done) { done = true; clearTimeout(tm); f(v); } };
+    const tm = setTimeout(() => fin(rej, new Error('idb blocked')), 3500);
+    const go = ver => {
+      const r = ver ? indexedDB.open(name, ver) : indexedDB.open(name);
+      r.onupgradeneeded = () => { const db = r.result; stores.forEach(s => { if (!db.objectStoreNames.contains(s)) db.createObjectStore(s, { keyPath: 'id' }); }); };
+      r.onsuccess = () => { const db = r.result; if (stores.some(s => !db.objectStoreNames.contains(s))) { const v = db.version + 1; db.close(); return go(v); } db.onversionchange = () => db.close(); fin(res, db); };
+      r.onerror = () => fin(rej, r.error); r.onblocked = () => {};
+    };
+    go();
+  });
+}
+let tdbP = null;
+const tdb = () => tdbP || (tdbP = idbOpen('sd-kb-tracks', ['tracks']).catch(e => { tdbP = null; throw e; }));
+const tx = async (mode, fn) => { const db = await tdb(); return new Promise((res, rej) => { const t = db.transaction('tracks', mode), s = t.objectStore('tracks'); const r = fn(s); t.oncomplete = () => res(r && r.result); t.onerror = () => rej(t.error); }); };
+const tget = id => tx('readonly', s => s.get(id));
+const tput = rec => tx('readwrite', s => s.put(rec));
+const tdel = id => tx('readwrite', s => s.delete(id));
+const unb64 = str => { const bin = atob(str), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; };
+
+// ── 드라이브 파일 목록 ──
+const files = {
+  list: [], by: {}, ok: null, err: '',
+  async load(force) {
+    if (!CLOUD) { this.ok = false; this.err = '드라이브 주소가 설정되지 않았어요.'; return; }
+    try {
+      const j = await gasJSON(CLOUD + '?action=tracks' + (force ? '&fresh=1' : ''));
+      this.list = j.tracks || []; this.err = j.error || ''; this.ok = !j.error;
+      if (this.ok) store.set('mTracks', this.list);
+    } catch (e) { this.ok = false; this.err = '인터넷 연결을 확인해 주세요. (기기에 받아둔 곡은 들을 수 있어요)'; this.list = store.get('mTracks', []) || []; }
+    const by = {};
+    // 같은 넘버에 파일이 여럿이면(보드카 두 버전, 칵테일 사랑 느린·빠른 …) 첫 번째가 기본, 나머지는 추가 버튼
+    [...this.list].sort((a, b) => String(a.name).localeCompare(String(b.name), 'ko', { numeric: true })).forEach(t => {
+      if (!t.kind) return;
+      const n = t.kind === 'score' ? (trackNum(t.name) || -1) : trackNum(t.name);   // 0 = 곡 이름이 없는 BGM·효과음
+      if (n < 0) return;
+      const o = by[n] || (by[n] = { ar: null, mr: null, score: null, parts: [] });
+      if (n === 0) { by[0].parts.push({ ...t, part: by[0].parts.length + 1, label: shortName(t.name), note: '' }); return; }
+      const start = (t.name.match(/(\d+)\s*초\s*부터/) || [])[1];
+      const f = { ...t, part: 0, label: shortName(t.name), note: start ? `노래는 ${start}초부터 시작해요` : '' };
+      if (!o[t.kind]) o[t.kind] = f; else { f.part = o.parts.length + 1; o.parts.push(f); }
+    });
+    this.by = by;
+  },
+  urls: new Map(),
+  async blob(t, onProgress, fresh) {
+    // 휴대폰에 저장해 둔 파일: 크기가 맞고 실제로 읽히는지 확인해요 (아이폰에서 저장본이 깨져 안 열리는 경우가 있어요)
+    if (!fresh) try {
+      const c = await tget(t.id);
+      if (c && c.blob) {
+        if (c.blob.size > 0 && (!t.size || c.blob.size === +t.size)) { try { await c.blob.slice(0, 16).arrayBuffer(); return c.blob; } catch (e) {} }
+        tdel(t.id).catch(() => {});
+      }
+    } catch (e) {}
+    else tdel(t.id).catch(() => {});
+    const j = await gasJSON(CLOUD + '?action=trackGet&id=' + encodeURIComponent(t.id), async r => {
+      if (!(r.body && r.body.getReader)) return r.text();
+      let text = ''; const rd = r.body.getReader(), dec = new TextDecoder(); let got = 0;
+      for (;;) { const { done, value } = await rd.read(); if (done) break; got += value.length; text += dec.decode(value, { stream: true }); onProgress && onProgress(Math.min(1, got * 0.75 / (t.size || 1))); }
+      return text + dec.decode();
+    });
+    if (j.error) throw new Error(j.error);
+    const blob = new Blob([unb64(j.data)], { type: j.mime || 'audio/mpeg' });
+    tput({ id: t.id, name: t.name, blob, at: Date.now() }).catch(() => {});
+    return blob;
+  },
+  async url(t, onProgress) {
+    if (this.urls.has(t.id)) return this.urls.get(t.id);
+    const u = URL.createObjectURL(await this.blob(t, onProgress)); this.urls.set(t.id, u); return u;
+  }
+};
+const durs = store.get('mDur', {}) || {};
+
+// ── 악보 타이밍 (시트 "싱크" 탭을 같이 써요: 음원마다 [페이지, 초]) ──
+const SEG = 'score-pages';
+const timings = {
+  list: null,
+  async all(force) {
+    if (!CLOUD) return [];
+    if (this.list && !force) return this.list;
+    try { const j = await gasJSON(CLOUD + '?action=syncList'); this.list = (j.syncs || []).filter(x => x.segKey === SEG); } catch (e) { this.list = this.list || []; }
+    return this.list;
+  },
+  local() { return store.get('mTiming', {}) || {}; },
+  async get(trackId) {
+    const c = (await this.all()).find(x => x.trackId === trackId), lo = this.local()[trackId];
+    if (lo && (!c || lo.at > c.at)) return lo;
+    return c || null;
+  },
+  async save(trackId, times, who) {
+    const rec = { trackId, segKey: SEG, times, who, at: Date.now() };
+    const lo = this.local(); lo[trackId] = rec; store.set('mTiming', lo);
+    const j = await gasPost({ action: 'syncSave', trackId, segKey: SEG, times, who });
+    this.list = null; return !j.error;
+  }
+};
+
+// ── 오디오 (아이폰: 버튼 누를 때 한 번 풀어두고 계속 같은 걸 써요) ──
+const A = new Audio(); A.preload = 'auto'; A.setAttribute('playsinline', '');
+const SILENT = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
+let unlocked = false;
+document.addEventListener('click', e => { if (unlocked || !e.target.closest('button') || A.src && !A.paused) return; try { if (!A.src || A.src === SILENT) { A.src = SILENT; A.play().then(() => { unlocked = true; if (A.src === SILENT) A.pause(); }).catch(() => {}); } else unlocked = true; } catch (e) {} }, true);
+const P = { n: 0, kind: '', file: null, loading: false };
+
+async function playFile(n, f, opt = {}) {
+  if (!f) return;
+  const same = P.file && P.file.id === f.id;
+  if (same && !opt.restart && opt.at == null) { if (A.paused) A.play().catch(() => toast('▶를 한 번 더 눌러 주세요')); else A.pause(); return; }
+  const at = opt.at != null ? opt.at : 0;
+  P.n = n; P.kind = f.kind; P.file = f; P.loading = true; ui();
+  try {
+    const u = await files.url(f, p => { if (P.file === f) { el('dstat').textContent = `⬇ 받는 중 ${Math.round(p * 100)}%`; el('miniS').textContent = `받는 중 ${Math.round(p * 100)}%`; } });
+    if (P.file !== f) return;
+    A.src = u;
+    A.onloadedmetadata = () => { try { if (at) A.currentTime = Math.min(at, Math.max(0, A.duration - 0.5)); } catch (e) {} durs[f.id] = A.duration; store.set('mDur', durs); };
+    await A.play().catch(() => toast('▶를 한 번 더 눌러 주세요'));
+  } catch (e) { toast('음원을 받지 못했어요: ' + (e.message || '')); }
+  P.loading = false; ui();
+}
+A.addEventListener('timeupdate', () => { tick(); });
+A.addEventListener('play', ui); A.addEventListener('pause', ui); A.addEventListener('ended', ui);
+
+// ── 목록 화면 ──
+let act = 0, q = '';
+function kindBtn(n, f, label, cls = '') {
+  if (!f) return '';
+  const on = P.file && P.file.id === f.id && !A.paused;
+  return `<button class="pb ${cls} ${on ? 'on' : ''}" data-play="${n}" data-id="${f.id}">${on ? '⏸' : '▶'} ${label}${durs[f.id] ? ` <span class="blank">${mmss(durs[f.id])}</span>` : ''}</button>`;
+}
+function renderList() {
+  const words = q.trim().toLowerCase();
+  const rows = NUMS.filter(x => (!act || x.act === act) && (!words || (code(x.n) + x.t + x.k + x.n).toLowerCase().includes(words)));
+  const by = files.by;
+  el('list').innerHTML = rows.map(x => {
+    const o = by[x.n] || { parts: [] };
+    const parts = o.parts.map(p => kindBtn(x.n, p, `${p.kind.toUpperCase()} · ${p.label || p.part}`, p.kind === 'mr' ? 'mr' : '')).join('');
+    const sc = o.score;
+    return `<div class="card"><div class="num">
+      <div class="badge">${code(x.n)}</div>
+      <div><h3>${esc(x.t)}</h3><div class="meta"><span class="chip">${x.act}막</span>${sc ? `<span class="chip">악보 ${pagesOf(sc) || ''}${pagesOf(sc) ? 'p' : ''}</span>` : ''}${x.k ? `<span class="blank" style="font-size:12.5px">${esc(x.k)}</span>` : ''}${x.note ? `<span class="chip">${esc(x.note)}</span>` : ''}${(o.mr && o.mr.note) ? `<span class="chip gold">MR ${esc(o.mr.note.replace('노래는 ', '').replace(' 시작해요', ' 시작'))}</span>` : ''}</div></div>
+      <button class="btn" data-open="${x.n}">${sc ? '📄 악보' : '열기 ›'}</button>
+      <div class="acts">${kindBtn(x.n, o.ar, 'AR')}${kindBtn(x.n, o.mr, 'MR', 'mr')}${parts}${!o.ar && !o.mr && !o.parts.length ? '<span class="blank" style="font-size:13px">드라이브에 음원이 없어요</span>' : ''}</div>
+    </div></div>`;
+  }).join('') || '<div class="empty">찾는 넘버가 없어요.</div>';
+  // 곡 이름으로 넘버를 못 찾은 음원(Time BGM, 파도 BGM, 핸드폰 진동 …)
+  const etc = (by[0] || { parts: [] }).parts;
+  if (etc.length && !words && !act) el('list').innerHTML += `<div class="card"><div class="num"><div class="badge">♫</div><div><h3>기타 음원</h3><div class="meta"><span class="blank" style="font-size:12.5px">BGM · 효과음 · 멘트</span></div></div>
+    <div class="acts">${etc.map(p => kindBtn(0, p, `${p.kind === 'mr' ? '🎼' : '🎧'} ${p.label}`, p.kind === 'mr' ? 'mr' : '')).join('')}</div></div></div>`;
+}
+const pageCount = store.get('mPages', {}) || {};
+const pagesOf = f => pageCount[f.id] || 0;
+function renderStat() {
+  const L = files.list, c = k => L.filter(t => t.kind === k).length;
+  el('stat').innerHTML = files.ok === false ? `⚠️ ${esc(files.err || '드라이브를 불러오지 못했어요.')}` :
+    `☁️ 구글 드라이브 "썸데이 음원" · AR ${c('ar')} · MR ${c('mr')} · 악보 ${c('score')}곡 <button class="pb" id="refresh" style="margin-left:6px">🔄</button>`;
+}
+el('actSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; act = +b.dataset.act; el('actSeg').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); renderList(); };
+el('q').oninput = e => { q = e.target.value; renderList(); };
+document.addEventListener('click', e => {
+  const p = e.target.closest('[data-play]');
+  if (p) { const n = +p.dataset.play, all = [files.by[n]?.ar, files.by[n]?.mr, ...(files.by[n]?.parts || [])], f = all.find(x => x && x.id === p.dataset.id); playFile(n, f); return; }
+  const o = e.target.closest('[data-open]');
+  if (o) { location.hash = 'm=' + o.dataset.open; return; }
+  if (e.target.id === 'refresh') { e.target.disabled = true; files.load(true).then(() => { renderStat(); renderList(); if (DV.n) openDetail(DV.n, true); }); }
+});
+
+// ── 상세 화면 ──
+const DV = { n: 0, pdf: null, pages: 0, zoom: store.get('mZoom', 1) || 1, cur: 0, times: null, exact: null, rendered: new Set(), token: 0, tap: null };
+el('numSel').innerHTML = NUMS.map(x => `<option value="${x.n}">${code(x.n)}. ${esc(x.t)}</option>`).join('');
+el('numSel').onchange = () => { location.hash = 'm=' + el('numSel').value; };
+el('backBtn').onclick = () => { location.hash = ''; };
+el('keepPos').checked = store.get('mKeep', true) !== false; el('keepPos').onchange = () => store.set('mKeep', el('keepPos').checked);
+el('follow').checked = store.get('mFollow', true) !== false; el('follow').onchange = () => store.set('mFollow', el('follow').checked);
+function curKinds(n) { const o = files.by[n] || { parts: [] }; return [o.ar, o.mr, ...o.parts].filter(Boolean); }
+function renderKinds() {
+  const n = DV.n, o = files.by[n] || { parts: [] };
+  const b = (f, label, cls) => f ? `<button class="pb ${cls || ''} ${P.file && P.file.id === f.id ? 'on' : ''}" data-kind="${f.id}">${label}${durs[f.id] ? ` <span class="blank">${mmss(durs[f.id])}</span>` : ''}</button>` : '';
+  el('kinds').innerHTML = `<span class="stat">🎵 음원</span>` + b(o.ar, '🎧 AR') + b(o.mr, '🎼 MR', 'mr') + o.parts.map(p => b(p, `${p.kind === 'mr' ? '🎼' : '🎧'} ${p.label || p.part}`, p.kind === 'mr' ? 'mr' : '')).join('') + (!o.ar && !o.mr ? '<span class="blank" style="font-size:13px">음원이 없어요</span>' : '');
+}
+el('kinds').onclick = e => {
+  const b = e.target.closest('[data-kind]'); if (!b) return;
+  const f = curKinds(DV.n).find(x => x.id === b.dataset.kind);
+  const keep = el('keepPos').checked && P.file && P.n === DV.n && P.file.id !== f.id ? A.currentTime : null;
+  playFile(DV.n, f, keep != null ? { at: keep } : {});
+};
+el('pp').onclick = () => {
+  if (P.file && P.n === DV.n) { if (A.paused) A.play().catch(() => {}); else A.pause(); return; }
+  const o = files.by[DV.n] || {}; playFile(DV.n, o.ar || o.mr || (o.parts || [])[0]);
+};
+el('seek').oninput = () => { if (P.file && P.n === DV.n && isFinite(A.duration)) A.currentTime = el('seek').value / 1000 * A.duration; };
+
+async function openDetail(n, force) {
+  const x = numOf(n); if (!x) { location.hash = ''; return; }
+  el('listView').classList.add('hidden'); el('detailView').classList.remove('hidden');
+  el('numSel').value = n;
+  if (DV.n === n && !force) { ui(); return; }
+  DV.n = n; DV.cur = 0; DV.rendered = new Set(); DV.pdf = null; DV.pages = 0; DV.times = null; DV.exact = null; stopTap(true);
+  const my = ++DV.token;
+  window.scrollTo(0, 0);
+  renderKinds(); ui();
+  el('links').innerHTML = `<button class="pb" id="stgBtn">📜 동선·대본에서 이 넘버 찾기</button><button class="pb" id="prBtn">🎤 이 넘버 대사·노래 연습</button>`;
+  el('stgBtn').onclick = () => stagingFind(n);
+  el('prBtn').onclick = () => { if (window.parent !== window) { try { window.parent.location.hash = 'practice'; return; } catch (e) {} } window.open('practice.html', '_blank'); };
+  el('vids').innerHTML = ''; renderVids(n);
+  el('pchips').innerHTML = ''; el('syncStat').textContent = ''; el('pgNow').textContent = '—';
+  const o = files.by[n];
+  // 악보 PDF가 없는 넘버는 악보 칸을 숨겨요 (드라이브 "썸데이 음원/악보"에 "3. 동물처럼.pdf"처럼 올리면 생겨요)
+  el('scoreCard').style.display = (o && o.score) || files.ok === false ? '' : 'none';
+  const fl = el('follow') && el('follow').closest('label'); if (fl) fl.style.display = o && o.score ? '' : 'none';
+  if (!o || !o.score) { el('pages').innerHTML = `<div class="empty">${files.ok === false ? '드라이브를 불러오지 못했어요.' : '이 넘버의 악보가 드라이브에 없어요.'}</div>`; return; }
+  el('pages').innerHTML = '<div class="empty">악보 받는 중…</div>';
+  try {
+    if (!window.pdfjsLib) throw new Error('PDF 도구를 불러오지 못했어요');
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js';
+    const prog = p => { if (my === DV.token) el('pages').innerHTML = `<div class="empty">악보 받는 중 ${Math.round(p * 100)}%${p > 0.05 ? '' : '<br><small>처음 한 번은 2~3MB를 받아요</small>'}</div>`; };
+    const open = async fresh => { const blob = await files.blob(o.score, prog, fresh); return pdfjsLib.getDocument({ data: new Uint8Array(await blob.arrayBuffer()) }).promise; };
+    // 저장본이 깨져 있으면 드라이브에서 새로 받아 한 번 더 열어요
+    try { DV.pdf = await open(force === 'fresh'); } catch (e1) { if (my !== DV.token) return; DV.pdf = await open(true); }
+    if (my !== DV.token) return;
+    DV.pages = DV.pdf.numPages; pageCount[o.score.id] = DV.pages; store.set('mPages', pageCount);
+    el('pages').innerHTML = Array.from({ length: DV.pages }, (_, i) => `<div class="pg" data-pg="${i}" style="width:${Math.round(DV.zoom * 100)}%;aspect-ratio:509.5/683.2"><span class="no">${i + 1}p</span></div>`).join('');
+    lazyPages();
+    await loadTimings();
+    el('pgNow').textContent = `1 / ${DV.pages}`;
+  } catch (e) {
+    if (my !== DV.token) return;
+    el('pages').innerHTML = `<div class="empty">⚠️ 악보를 열지 못했어요: ${esc(e.message || '')}<br><button class="pb" id="scoreRetry" style="margin-top:10px">🔄 다시 받기</button></div>`;
+    el('scoreRetry').onclick = () => openDetail(n, 'fresh');
+  }
+}
+let io = null;
+function lazyPages() {
+  if (io) io.disconnect();
+  io = new IntersectionObserver(ents => ents.forEach(en => { if (en.isIntersecting) renderPage(+en.target.dataset.pg); }), { rootMargin: '600px 0px' });
+  el('pages').querySelectorAll('.pg').forEach(p => io.observe(p));
+}
+async function renderPage(i) {
+  if (!DV.pdf || DV.rendered.has(i)) return; DV.rendered.add(i);
+  const my = DV.token, page = await DV.pdf.getPage(i + 1);
+  if (my !== DV.token) return;
+  const box = el('pages').querySelector(`[data-pg="${i}"]`); if (!box) return;
+  const w = box.clientWidth || 600, vp0 = page.getViewport({ scale: 1 }), dpr = Math.min(2.5, window.devicePixelRatio || 1);
+  const vp = page.getViewport({ scale: w / vp0.width * dpr });
+  const c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height;
+  await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
+  if (my !== DV.token) return;
+  box.style.aspectRatio = ''; box.appendChild(c);
+}
+function setZoom(z) {
+  DV.zoom = Math.max(0.5, Math.min(2, Math.round(z * 10) / 10)); store.set('mZoom', DV.zoom); el('zoomVal').textContent = Math.round(DV.zoom * 100) + '%';
+  el('pages').querySelectorAll('.pg').forEach(p => { p.style.width = Math.round(DV.zoom * 100) + '%'; p.querySelector('canvas')?.remove(); p.style.aspectRatio = '509.5/683.2'; });
+  DV.rendered = new Set(); lazyPages();
+}
+el('zoomVal').textContent = Math.round(DV.zoom * 100) + '%';
+el('zoomIn').onclick = () => setZoom(DV.zoom + 0.1); el('zoomOut').onclick = () => setZoom(DV.zoom - 0.1);
+const goPage = (i, smooth = true) => { if (!DV.pages) return; i = Math.max(0, Math.min(DV.pages - 1, i)); markPage(i); el('pages').querySelector(`[data-pg="${i}"]`)?.scrollIntoView({ block: 'start', behavior: smooth ? 'smooth' : 'auto' }); };
+el('prevPg').onclick = () => goPage(DV.cur - 1); el('nextPg').onclick = () => goPage(DV.cur + 1);
+function markPage(i) {
+  DV.cur = i; el('pgNow').textContent = DV.pages ? `${i + 1} / ${DV.pages}` : '—';
+  el('pages').querySelectorAll('.pg').forEach(p => p.classList.toggle('cur', +p.dataset.pg === i));
+  el('pchips').querySelectorAll('.pchip').forEach(p => p.classList.toggle('cur', +p.dataset.pg === i));
+  el('pchips').querySelector('.pchip.cur')?.scrollIntoView({ inline: 'nearest', block: 'nearest' });
+}
+el('pdfBtn').onclick = async () => {
+  const o = files.by[DV.n]; if (!o || !o.score) return toast('악보가 없어요');
+  const b = await files.blob(o.score), a = document.createElement('a');
+  a.href = URL.createObjectURL(b); a.download = o.score.name; document.body.appendChild(a); a.click(); a.remove();
+};
+
+// 타이밍: 지금 듣는 음원 기준 (AR·MR 따로)
+const timingTrack = () => (P.file && P.n === DV.n ? P.file : null) || (files.by[DV.n] || {}).ar || (files.by[DV.n] || {}).mr;
+async function loadTimings() {
+  const t = timingTrack(); DV.times = null; DV.exact = null;
+  if (t) { const x = await timings.get(t.id); if (x && x.times && x.times.length) { DV.exact = x; DV.times = x.times.slice().sort((a, b) => a[0] - b[0]); } }
+  DV.timingFor = t ? t.id : '';
+  renderChips();
+}
+function renderChips() {
+  const t = timingTrack(), map = new Map((DV.times || []).map(([p, s]) => [p, s]));
+  el('pchips').innerHTML = Array.from({ length: DV.pages }, (_, i) => `<button class="pchip" data-pg="${i}">${map.has(i) ? `<span class="t">${mmss(map.get(i))}</span>` : ''}${i + 1}p</button>`).join('');
+  el('syncStat').innerHTML = !DV.pages ? '' : DV.times ? `⏱ <b>${t && t.kind === 'mr' ? 'MR' : 'AR'}</b> 기준 넘김 타이밍${DV.exact && DV.exact.who ? ` · ${esc(DV.exact.who)} 맞춤` : ''} — 재생하면 악보가 따라 넘어가요` : `⏱ 아직 넘김 타이밍이 없어요. <b>⏱ 타이밍 편집</b>으로 한 번 맞춰 두면 모두가 같이 써요.`;
+  el('histBtn').classList.toggle('hidden', !(DV.exact && DV.exact.history && DV.exact.history.length));
+  markPage(DV.cur);
+}
+el('pchips').onclick = e => {
+  const c = e.target.closest('.pchip'); if (!c) return; const i = +c.dataset.pg;
+  const s = (DV.times || []).find(x => x[0] === i);
+  if (s && P.file && P.n === DV.n) A.currentTime = s[1];
+  goPage(i);
+};
+// 타이밍 맞추기 (탭)
+el('timingBtn').onclick = async () => {
+  if (DV.tap) return stopTap(true);
+  if (!DV.pages) return toast('악보가 열린 뒤에 할 수 있어요');
+  let t = timingTrack(); if (!t) return toast('이 넘버는 음원이 없어요');
+  el('tapBox').classList.remove('hidden'); el('timingBtn').classList.add('on');
+  DV.tap = { times: [[0, 0]], track: t };
+  await playFile(DV.n, t, { at: 0, restart: true }); try { A.currentTime = 0; } catch (e) {}
+  goPage(0); tapUI();
+};
+function tapUI() { const n = DV.tap ? DV.tap.times.length : 0; el('tapBtn').textContent = n >= DV.pages ? '다 맞췄어요 — 저장해 주세요' : `👆 ${n + 1}페이지 시작`; el('tapBtn').disabled = n >= DV.pages; }
+function stopTap(silent) { DV.tap = null; el('tapBox').classList.add('hidden'); el('timingBtn').classList.remove('on'); if (!silent) renderChips(); }
+el('tapBtn').onclick = () => {
+  if (!DV.tap) return; const tm = Math.max(0, Math.round((A.currentTime - 0.25) * 100) / 100);
+  const last = DV.tap.times[DV.tap.times.length - 1]; if (tm <= last[1]) return;
+  DV.tap.times.push([DV.tap.times.length, tm]); goPage(DV.tap.times.length - 1); tapUI();
+  if (DV.tap.times.length >= DV.pages) saveTap();
+};
+el('tapUndo').onclick = () => { if (DV.tap && DV.tap.times.length > 1) { DV.tap.times.pop(); goPage(DV.tap.times.length - 1); tapUI(); } };
+el('tapStop').onclick = () => stopTap();
+el('tapSave').onclick = () => saveTap();
+document.addEventListener('keydown', e => { if (DV.tap && (e.code === 'Space' || e.key === ' ')) { e.preventDefault(); el('tapBtn').click(); } });
+async function saveTap() {
+  if (!DV.tap || DV.tap.times.length < 2) return toast('2페이지부터 한 번 이상 눌러 주세요');
+  const { times, track } = DV.tap; stopTap(true);
+  el('syncStat').textContent = '저장하는 중…';
+  // 예전 타이밍의 뒷부분은 살려둬요 (앞부분만 다시 맞춘 경우)
+  if (DV.exact && DV.exact.times && DV.timingFor === track.id) DV.exact.times.filter(x => x[0] >= times.length && x[1] > times[times.length - 1][1]).forEach(x => times.push(x));
+  const ok = await timings.save(track.id, times, myName());
+  await loadTimings();
+  toast(ok ? '✅ 저장했어요. 모두가 같은 타이밍으로 넘겨 봐요.' : '이 기기에만 저장했어요 (인터넷 확인)');
+}
+el('histBtn').onclick = async () => {
+  const h = (DV.exact && DV.exact.history) || []; if (!h.length) return;
+  const when = at => at ? new Date(at).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '날짜 모름';
+  const pick = prompt('되돌릴 타이밍 번호를 입력하세요\n' + h.map((v, i) => `${i + 1}) ${v.who || '이름 없음'} · ${when(v.at)} · ${v.times.length}페이지`).join('\n'), '1');
+  const v = h[(+pick || 0) - 1]; if (!v) return;
+  await timings.save(DV.timingFor, v.times, v.who || ''); await loadTimings(); toast('되돌렸어요');
+};
+
+// ── 재생 상태 → 화면 ──
+let lastTimingFor = '';
+function tick() {
+  const d = A.duration, c = A.currentTime;
+  if (P.file && P.n === DV.n && !el('detailView').classList.contains('hidden')) {
+    if (isFinite(d)) { el('seek').value = Math.round(c / d * 1000); el('tm').textContent = `${mmss(c)} / ${mmss(d)}`; }
+    if (DV.times && el('follow').checked && !DV.tap) { let pg = 0; for (const [p, s] of DV.times) if (s <= c + 0.05) pg = Math.max(pg, p); if (pg !== DV.cur) goPage(pg); }
+  }
+  if (isFinite(d)) el('miniBar').style.width = (c / d * 100) + '%';
+}
+function ui() {
+  const playing = P.file && !A.paused;
+  // 미니 플레이어
+  const x = numOf(P.n);
+  el('mini').classList.toggle('hidden', !P.file || (!el('detailView').classList.contains('hidden') && P.n === DV.n));
+  if (P.file && !x) { el('miniT').textContent = P.file.label || '기타 음원'; el('miniS').textContent = P.loading ? '받는 중…' : `${P.kind.toUpperCase()} · ${playing ? '재생 중' : '일시정지'}`; }
+  if (P.file && x) { el('miniT').textContent = `${code(P.n)} ${x.t}`; el('miniS').textContent = P.loading ? '받는 중…' : `${P.file.part ? P.n + '-' + P.file.part + ' ' : ''}${P.kind.toUpperCase()} · ${playing ? '재생 중' : '일시정지'}`; }
+  el('miniPP').textContent = playing ? '⏸' : '▶';
+  // 상세
+  const here = P.file && P.n === DV.n;
+  el('pp').textContent = here && playing ? '⏸' : '▶';
+  el('dstat').textContent = here ? (P.loading ? '' : `${P.file.part ? P.n + '-' + P.file.part + ' ' : ''}${P.kind === 'mr' ? '🎼 MR' : '🎧 AR'}${P.file.note ? ' · ' + P.file.note : ''}`) : '▶를 누르면 AR부터 나와요';
+  if (!here) { el('seek').value = 0; el('tm').textContent = '0:00 / ' + mmss(durs[((files.by[DV.n] || {}).ar || {}).id] || 0); }
+  if (DV.n) renderKinds();
+  if (DV.pages && here && DV.timingFor !== P.file.id && !DV.tap) loadTimings();
+  if (!el('listView').classList.contains('hidden')) renderList();
+}
+el('miniPP').onclick = () => { if (A.paused) A.play().catch(() => {}); else A.pause(); };
+el('miniX').onclick = () => { A.pause(); P.file = null; ui(); };
+el('miniOpen').onclick = () => { if (P.n) location.hash = 'm=' + P.n; };
+
+// ── 라우팅 ──
+function route() {
+  const m = location.hash.match(/m=(\d+)/);
+  if (m) openDetail(+m[1]);
+  else { el('detailView').classList.add('hidden'); el('listView').classList.remove('hidden'); stopTap(true); renderList(); ui(); }
+}
+window.addEventListener('hashchange', route);
+(async () => { renderList(); await files.load(); renderStat(); route(); })();
+}
+</script>
+<script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => {});</script>
+</body>
+</html>

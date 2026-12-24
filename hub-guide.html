@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>📖 공유 허브 사용 설명서 · 썸데이 8차</title>
+<style>
+:root{--ink:#1d1d1f;--sub:#6e6e73;--line:#e5e5ea;--bg:#f5f5f7;--card:#fff;--gold:#b08d3c;--pink:#d6336c;--violet:#7c3aed;--blue:#1c7ed6}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:64px}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;background:var(--bg);color:var(--ink);line-height:1.65;font-size:15.5px;word-break:keep-all}
+header{background:#111;color:#fff;padding:26px 18px 22px}
+header .wrap{max-width:760px;margin:0 auto}
+header small{color:#c9b27a;letter-spacing:.08em;font-weight:700;font-size:12px}
+header h1{margin:6px 0 6px;font-size:24px;line-height:1.3}
+header p{margin:0;color:#c7c7cc;font-size:14px}
+header .go{display:inline-block;margin-top:14px;background:var(--gold);color:#111;text-decoration:none;font-weight:700;padding:10px 16px;border-radius:999px;font-size:14px}
+nav{position:sticky;top:0;z-index:5;background:rgba(245,245,247,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+nav .wrap{max-width:760px;margin:0 auto;display:flex;gap:6px;overflow-x:auto;padding:10px 14px;scrollbar-width:none}
+nav .wrap::-webkit-scrollbar{display:none}
+nav a{flex:none;text-decoration:none;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:13px;white-space:nowrap}
+main{max-width:760px;margin:0 auto;padding:16px 14px 60px}
+section{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px 18px 14px;margin:14px 0}
+h2{margin:0 0 10px;font-size:19px;display:flex;align-items:center;gap:8px}
+h2 .n{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#111;color:#fff;font-size:13px;flex:none}
+h3{font-size:15.5px;margin:16px 0 6px}
+p{margin:6px 0}
+ol,ul{margin:6px 0;padding-left:22px}
+li{margin:4px 0}
+b{font-weight:700}
+.ui{display:inline-block;background:#f2f2f7;border:1px solid #dcdce1;border-radius:8px;padding:0 7px;font-size:13.5px;line-height:1.6;white-space:nowrap}
+.tip,.warn,.note{border-radius:12px;padding:10px 12px;margin:10px 0;font-size:14.5px}
+.tip{background:#eef6ff;border:1px solid #cfe3ff}
+.warn{background:#fff5e6;border:1px solid #ffdca8}
+.note{background:#f3e8ff;border:1px solid #dcc8ff}
+table{width:100%;border-collapse:collapse;margin:8px 0;font-size:14.5px}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{width:34%;color:var(--sub);font-weight:600}
+.quick{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-top:6px}
+.quick div{background:#fafafa;border:1px solid var(--line);border-radius:14px;padding:12px}
+.quick b{display:block;margin-bottom:2px}
+.me{color:var(--blue);font-weight:700}
+.now{outline:3px solid var(--violet);border-radius:8px;padding:0 6px}
+details{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0;background:#fafafa}
+details summary{cursor:pointer;font-weight:700}
+details[open] summary{margin-bottom:6px}
+footer{text-align:center;color:var(--sub);font-size:13px;padding:10px 0 30px}
+@media (max-width:520px){body{font-size:15px}header h1{font-size:21px}section{padding:16px 14px 12px}th{width:38%}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <small>IF MUSICAL · SOMEDAY 8차</small>
+  <h1>📖 공유 허브 사용 설명서</h1>
+  <p>일정, 연습노트, 음악, 영상, 동선·대본, 대사 연습, 캐스팅, 공연 당일 시트를 한곳에서 봐요. 링크를 아는 팀원 누구나 보고 고칠 수 있어요.</p>
+  <a class="go" href="./">🏠 허브 열기</a>
+</div></header>
+
+<nav><div class="wrap">
+  <a href="#start">⚡ 시작</a><a href="#check">📋 점검</a><a href="#home">🏠 홈</a><a href="#notes">✎ 연습노트</a><a href="#schedule">📅 일정·캘린더</a><a href="#music">🎼 음악</a><a href="#videos">🎬 영상</a><a href="#staging">📜 동선·대본</a><a href="#practice">🎤 대사 연습</a><a href="#showday">✓ 공연 당일</a><a href="#share">📤 카톡 공유</a><a href="#archive">🎞 공연 기록</a><a href="#edit">✏️ 고치기·기록</a><a href="#app">📲 앱 설치</a><a href="#faq">❓ 문제 해결</a>
+</div></nav>
+
+<main>
+
+<section id="start">
+  <h2>⚡ 처음 3분</h2>
+  <ol>
+    <li>허브 주소를 열어요. 카카오톡 안에서 열었다면 <b>"다른 브라우저로 열기"</b>를 추천해요.</li>
+    <li><b>📲 홈 화면에 추가</b>해 두면 앱처럼 열려요. 아래 <a href="#app">앱 설치</a>를 보세요.</li>
+    <li><b>🎤 대사 연습</b> 탭의 6번 카드에서 <b>이름 · 팀</b>을 넣고, 2번 카드에서 <b>내 배역</b>을 골라요. 그러면 홈에 <b>내 넘버 · 내 장면 · 대사 진도</b>가 떠요.</li>
+  </ol>
+  <div class="quick">
+    <div><b>📌 오늘 공지</b>홈의 연습노트 · 공지 카드</div>
+    <div><b>🎵 노래 연습</b>음악 → 넘버 → AR/MR</div>
+    <div><b>🎤 대사 외우기</b>대사 연습 → 연습 시작하기</div>
+    <div><b>📅 내 캘린더에</b>일정 → 📅 캘린더에 추가</div>
+  </div>
+</section>
+
+<section id="check">
+  <h2>📋 10분 폰 점검 (처음 한 번)</h2>
+  <p>아이폰·안드로이드에서 잘 되는지 확인하는 순서예요. 안 되는 게 있으면 <b>💬 건의함</b>에 "몇 번이 안 돼요"로 남겨 주세요.</p>
+  <ol>
+    <li><b>홈 화면에 추가</b>: 아이폰 사파리 공유 → 홈 화면에 추가 / 안드로이드 설치. 아이콘으로 열리면 ✅</li>
+    <li><b>내 정보</b>: 대사 연습 6번에 이름·팀, 2번에 배역 → 홈에 내 카드가 뜨면 ✅</li>
+    <li><b>음악</b>: 음악 → 내 넘버 하나 ▶ AR → 소리가 나면 ✅</li>
+    <li><b>대사 연습</b>: 내 장면 고르고 연습 시작 → 상대 대사가 들리고, 🎤로 말하면 점수가 나오면 ✅ (안 되면 키보드 입력도 확인)</li>
+    <li><b>녹음</b>: 5번에서 녹음 켜고 연습 → 결과에서 ▶ 내 녹음이 들리면 ✅, 6번 보관함에 "드라이브 N줄"이 늘면 ✅</li>
+    <li><b>노래</b>: 노래가 있는 장면 연습 → 노래 구간에서 실제 음원이 나오면 ✅ (▶ 눌러서 재생 버튼이 뜨면 눌러서 확인)</li>
+    <li><b>듣기 모드</b>: 연습 없이 듣기만 하기 → 화면을 켜 둔 채 끝까지 이어지면 ✅</li>
+    <li><b>캘린더</b>: 일정의 📅 → 내 캘린더에 들어가면 ✅</li>
+    <li><b>오프라인</b>: 비행기 모드로 앱 열기 → 홈과 마지막으로 본 화면이 열리면 ✅</li>
+  </ol>
+</section>
+
+<section id="home">
+  <h2>🏠 홈</h2>
+  <ul>
+    <li><b>D-day</b>: 중간 점검 · 첫공 · 막공까지 남은 날이에요.</li>
+    <li><b>NEXT CALL</b>: 다음 연습 날짜 · 시간 · 장소예요. 일정에 내 팀(예: A팀)이 들어 있으면 <b>"내 팀 포함"</b>이 보여요.</li>
+    <li><b>🙋 내 카드</b>: 대사 연습에서 정한 이름 · 팀 · 배역을 보여줘요.
+      <ul>
+        <li><b>🎵 내 넘버</b>: 내 배역이 부르는 곡이에요. 누르면 그 곡의 음악 페이지가 열려요.</li>
+        <li><b>📈 대사 진도</b>: 내 장면마다 대사 연습 최고 점수예요. <b>약한 장면이 위</b>에 있고, 누르면 그 장면으로 대사 연습이 열려요. 각자 휴대폰에만 기록돼요.</li>
+        <li><b>📣 내 진도를 팀에 공유하기</b>를 켜면 팀원들이 <b>👥 팀 진도 보기</b>에서 볼 수 있어요. 끄면 팀 진도에서 내 기록이 지워져요.</li>
+      </ul></li>
+    <li><b>🎵 이번 연습 넘버</b>: 다음 연습의 "진행 넘버"가 NEXT CALL 아래에 떠요. 누르면 그 곡의 음악 페이지가 열려요.</li>
+    <li><b>✎ 연습노트 · 공지</b>: 📌 고정 공지와 최근 노트예요. 새 글이 있으면 빨간 숫자가 떠요.</li>
+    <li><b>💬 건의함 · 문제 신고</b>: 프로덕션 인덱스 맨 아래에 있어요. 아래 "건의함"을 보세요.</li>
+  </ul>
+</section>
+
+<section id="notes">
+  <h2>✎ 연습노트 · 공지</h2>
+  <p>연습이 끝나면 연출 노트, 동선 수정, 다음 연습 준비물 등을 남겨요.</p>
+  <ol>
+    <li><span class="ui">+ 추가</span>를 누르면 날짜와 내 이름이 미리 채워져 있어요.</li>
+    <li>제목과 내용을 쓰고 저장해요. 내용 안의 링크는 눌러서 열 수 있어요.</li>
+    <li>모두가 꼭 봐야 하는 글은 <b>📌 공지로 맨 위에 고정</b>을 켜요. 홈에도 항상 보여요.</li>
+  </ol>
+  <div class="tip">💡 내가 아직 안 본 글은 <b>NEW</b>로 보이고, 연습노트 탭을 열면 사라져요. 글마다 <span class="ui">📤</span>를 누르면 카톡방에 바로 보낼 수 있어요.</div>
+</section>
+
+<section id="schedule">
+  <h2>📅 일정 · 캘린더</h2>
+  <ul>
+    <li>남은 일정이 위에, 지난 일정은 아래 "지난 일정"에 접혀 있어요. 내 팀이 들어간 일정에는 <span class="myteam" style="background:#faf5ea;border:1px solid #efe4cc;border-radius:6px;padding:0 6px;font-size:12px">내 팀</span> 표시가 붙어요.</li>
+    <li><span class="ui">📅 캘린더에 추가</span>: 남은 연습과 공연 일정을 <b>파일 하나(.ics)</b>로 받아요.
+      <ul><li><b>아이폰</b>: 받은 파일을 누르면 "모두 추가"가 떠요.</li><li><b>안드로이드</b>: 받은 파일을 구글 캘린더로 열어요.</li></ul></li>
+    <li>일정의 <b>진행 넘버</b>에 숫자나 곡 이름(예: <code>3, 9</code> 또는 <code>보드카</code>)을 넣으면 넘버 바로가기 칩이 붙어요.</li>
+    <li>🔗 <b>노션 「썸데이 일정표」와 연동</b>돼요. 노션에서 고치든 여기서 고치든(추가·수정·삭제 모두) 5분 안에 반대쪽에 반영되고, 여기서 저장하면 바로 맞춰져요. 급하면 <span class="ui">🔄 노션과 맞추기</span>를 눌러요. 참석·진행 넘버·메모는 사이트에만 있어요.</li>
+    <li>새 칸 <b>종류</b>(정규 연습·팀 연습)와 <b>대상</b>(예: C팀)은 노션 일정표의 같은 이름 칸과 이어져요.</li>
+    <li>일정 줄의 <span class="ui">📅</span>: 그 일정 하나만 <b>구글 캘린더</b>나 .ics로 넣어요. 안드로이드는 이 방법이 가장 확실해요.</li>
+  </ul>
+  <div class="warn">일정이 바뀌면 캘린더에 자동으로 바뀌지 않아요. 바뀐 일정만 다시 넣어 주세요(같은 일정은 덮어써져요).</div>
+</section>
+
+<section id="music">
+  <h2>🎼 음악</h2>
+  <ul>
+    <li>넘버마다 <span class="ui">▶ AR</span> <span class="ui">▶ MR</span>로 바로 들어요. 1막/2막 필터와 검색이 있어요. 재생하면 아래에 미니 플레이어가 떠요.</li>
+    <li>넘버를 열면 AR↔MR 전환(재생 위치 유지)이 돼요. 보드카(지해·연수 / 지해·이암), 칵테일 사랑(느린·빠른) 같은 <b>다른 버전</b>은 버튼이 따로 나와요.</li>
+    <li>음원은 운영자 드라이브 <b>"썸데이 음원"</b> 폴더(안에 AR, MR 폴더)에서 와요. 파일 이름에 곡 이름이 들어 있으면 넘버에 저절로 연결돼요.</li>
+    <li>악보 PDF를 "썸데이 음원/악보"에 넣으면 <b>📄 악보</b>도 생겨요(악보 넘기기·자동 넘김).</li>
+    <li><span class="ui">📜 동선·대본에서 이 넘버 찾기</span>: 동선 정리본을 열고 그 곡을 검색해 줘요.</li>
+    <li><b>🎬 관련 연습 영상</b>: 그 넘버가 들어간 연습 영상이 보여요(아래 영상 참고).</li>
+  </ul>
+  <div class="tip">💡 한 번 들은 음원은 휴대폰에 저장돼서 다음부터 데이터를 안 써요. 대사 연습과 같이 써요.</div>
+  <p class="blank" style="font-size:13px">팀원이 직접 올린 악보·음원 링크는 탭 아래 "📎 팀이 올린 링크"에 있어요.</p>
+</section>
+
+<section id="videos">
+  <h2>🎬 연습 영상</h2>
+  <ul>
+    <li>날짜 순으로 보여요. <span class="ui">▶ 미리보기</span>로 바로 보거나 드라이브·유튜브에서 열어요.</li>
+    <li><b>🔗 노션과 연동돼요</b>: 노션 "전체 수업영상"의 날짜 표에 영상을 넣으면 5분 안에 여기에 올라오고, 여기서 올리면 노션의 같은 날짜 표와 "바로 재생"에 들어가요. 유튜브 링크를 넣어 주세요. <span class="ui">🔄 노션과 맞추기</span>로 바로 맞출 수도 있어요. (지우거나 고친 건 서로 따라가지 않아요.)</li>
+    <li><b>⏱ 구간 메모</b>: 영상 아래 <span class="ui">＋ 구간 메모</span>를 눌러 <code>2:30 연수 등장</code>처럼 남겨요. <span class="ui">▶ 미리보기</span>로 재생하다가 누르면 <b>지금 위치가 자동으로</b> 들어가요. 메모를 누르면 그 시점부터 재생돼요(유튜브 영상). 편집 창에서 한 줄에 하나씩 직접 써도 돼요.</li>
+    <li>영상을 올리거나 편집할 때 <b>관련 넘버</b>에 숫자를 넣으면(예: <code>3, 9</code>) 영상에 <b>🎵 M3</b> 같은 표시가 붙고, 음악의 그 넘버에도 영상이 떠요.</li>
+  </ul>
+</section>
+
+<section id="staging">
+  <h2>📜 동선 · 대본</h2>
+  <p>8차 동선정리본(8차 대본 기준)이에요. 장면 탭, 검색, 배우별 강조, PDF·이미지 저장이 돼요.</p>
+  <ul>
+    <li>고친 내용은 먼저 <b>내 브라우저에만</b> 저장돼요.</li>
+    <li><span class="ui">☁️ 모두에게 저장</span>을 누르면 <b>팀 공유본</b>으로 올라가요. 다른 팀원이 허브에서 동선·대본을 열면 그 내용으로 보여요. 위쪽에 "팀 공유본: 누가 · 언제"가 떠요.</li>
+    <li>예전 공유본은 운영자 드라이브 "썸데이 동선 공유" 폴더에 최근 10개까지 남아요.</li>
+    <li>사진이 많아 큰 파일(약 2.5MB)이에요. 와이파이에서 홈을 열어 두면 <b>미리 받아 둬서</b> 탭을 누를 때 바로 열리고, 두 번째부터는 휴대폰에 저장된 걸로 바로 열려요.</li>
+    <li>공유본으로 대본(대사)이 바뀌면 <b>대사 연습</b>도 자동으로 그 대본을 쓰고, 바뀐 줄에 <b>✏️ 수정</b> 표시가 붙어요.</li>
+  </ul>
+  <div class="warn">여러 명이 동시에 고쳐서 각자 올리면 <b>마지막에 올린 것</b>이 공유본이 돼요. 큰 수정은 한 사람이 정리해서 올려 주세요.</div>
+</section>
+
+<section id="practice">
+  <h2>🎤 대사 연습</h2>
+  <p>상대 배역을 읽어주고, 내 대사를 채점하고, 노래는 실제 AR·MR로 틀어주는 연습 도구예요. 녹음은 드라이브에 자동 보관되고, 팀원 녹음과 합쳐 MP3로 받을 수 있어요.</p>
+  <p>👉 자세한 사용법: <a href="practice-guide.html"><b>대사 연습 사용 설명서</b></a></p>
+</section>
+
+<section id="showday">
+  <h2>✓ 공연 당일 시트</h2>
+  <p>콜타임, 리허설·순서, 의상, 소품, 퀵체인지를 정리해요. 구분별로 묶여서 시간순으로 보여요.</p>
+  <ul>
+    <li><b>배역·담당</b> 칸에 배역 이름(예: 연수, 지해)을 넣어 두면, 각자 <span class="ui">내 배역만 보기</span>로 내 것만 볼 수 있어요.</li>
+    <li>줄 앞의 ☑ 체크는 <b>각자 휴대폰에만</b> 저장돼요. 공연 전에 내 의상·소품을 하나씩 확인하는 용도예요. <span class="ui">체크 모두 풀기</span>로 다음 회차를 준비해요.</li>
+    <li>날짜를 비워 두면 매 회차 공통 항목이에요.</li>
+  </ul>
+  <h3>🌙 공연 모드</h3>
+  <p>공연 당일 탭의 <span class="ui">🌙 공연 모드</span>(공연 날엔 홈에도 떠요)를 누르면 백스테이지용 <b>어두운 화면</b>이 열려요. 큰 시계, <b>다음 콜타임까지 남은 시간</b>, 오늘 순서, 내 의상·소품·퀵체인지 체크리스트가 보이고, 화면이 꺼지지 않아요.</p>
+</section>
+
+<section id="feedback">
+  <h2>💬 건의함 · 문제 신고</h2>
+  <p>"이게 안 돼요", "이런 게 있으면 좋겠어요"를 남기는 곳이에요. 홈의 프로덕션 인덱스 맨 아래 <b>💬 건의함 · 문제 신고</b>에서 열어요.</p>
+  <ul>
+    <li>이름·기기·날짜가 미리 채워져요. <b>어느 화면에서, 무엇을 눌렀더니, 어떻게 됐는지</b> 적어 주세요.</li>
+    <li>운영자가 처리 상태를 <b>접수 → 확인 중 → 해결</b>로 바꿔요.</li>
+  </ul>
+</section>
+
+<section id="share">
+  <h2>📤 카톡으로 공유</h2>
+  <ul>
+    <li>연습노트, 일정, 연습영상, 공연 당일, 공연 기록의 줄마다 <span class="ui">📤</span>가 있어요. 누르면 휴대폰 공유 창이 떠서 <b>카카오톡</b>을 고르면 돼요. 내용과 허브 링크가 같이 가요.</li>
+    <li>공연 당일 시트는 <span class="ui">📤 시트 통째로 공유</span>로 콜타임·의상·소품을 한 번에 보낼 수 있어요.</li>
+    <li>PC처럼 공유 창이 없으면 <b>복사</b>돼요. 카톡 대화방에 붙여넣기 하세요.</li>
+  </ul>
+</section>
+
+<section id="archive">
+  <h2>🎞 공연 기록</h2>
+  <p>홈 아래쪽 <b>🎞 공연 기록</b>에서 열어요. 공연 사진·영상 앨범 링크, 커튼콜 순서, 후기, 자료를 모아 두는 곳이에요.</p>
+  <ul>
+    <li>사진은 구글 포토나 드라이브에 앨범을 만들고 "링크 공유"한 주소를 넣어 주세요.</li>
+    <li>종류(사진·영상 / 커튼콜·순서 / 후기 / 자료)별로 묶여서 보여요.</li>
+  </ul>
+</section>
+
+<section id="edit">
+  <h2>✏️ 고치기 · 휴지통 · 변경 기록</h2>
+  <ul>
+    <li>각 탭의 <span class="ui">+ 추가</span>, 줄마다 <span class="ui">편집</span> <span class="ui">삭제</span>로 고쳐요. 비밀번호 없이 링크를 아는 팀원 누구나 할 수 있어요.</li>
+    <li>여러 개를 한꺼번에 고칠 땐 <span class="ui">📊 시트에서 편집</span>으로 구글 시트를 열어요.</li>
+    <li>다른 사람이 고친 내용은 1분마다, 그리고 허브로 돌아올 때 자동으로 반영돼요.</li>
+  </ul>
+  <h3>🗑 휴지통 (실수로 지웠을 때)</h3>
+  <p>지운 항목은 바로 사라지지 않고 <b>30일 동안</b> 휴지통에 있어요. 각 탭의 <span class="ui">🗑 휴지통</span> → <span class="ui">되돌리기</span>를 누르면 원래 탭으로 돌아와요.</p>
+  <h3>🕘 변경 기록 (누가 무엇을 고쳤는지)</h3>
+  <p>각 탭의 <span class="ui">🕘 기록</span>이나 홈 아래쪽 <b>🕘 변경 기록</b>을 누르면, 사이트에서 추가·수정·삭제·복원한 내용이 최근 순서로 보여요. 수정은 <b>무엇이 어떻게 바뀌었는지</b>(예: 장소 이프 보라매 → 2층 연습실)도 나와요. 탭별로 골라 볼 수 있어요.</p>
+  <ul>
+    <li>처음 무언가를 고칠 때 <b>내 이름</b>을 한 번 물어봐요. 대사 연습에서 넣은 이름과 같아요.</li>
+    <li>시트에서 직접 고친 건 기록에 남지 않아요(구글 시트의 "버전 기록"에서 볼 수 있어요).</li>
+  </ul>
+  <div class="note">🛟 시트 전체도 <b>매주 일요일 새벽</b>에 운영자 구글 드라이브 "썸데이 백업" 폴더에 자동 백업돼요(최근 8주).</div>
+</section>
+
+<section id="app">
+  <h2>📲 휴대폰 앱처럼 설치</h2>
+  <table>
+    <tr><th>아이폰 (사파리)</th><td>아래 <b>공유 버튼(□↑)</b> → <b>홈 화면에 추가</b></td></tr>
+    <tr><th>안드로이드 (크롬)</th><td>홈의 <span class="ui">설치</span> 버튼, 또는 메뉴(⋮) → <b>앱 설치 / 홈 화면에 추가</b></td></tr>
+  </table>
+  <ul>
+    <li>앱처럼 전체 화면으로 열리고, 아이콘이 생겨요.</li>
+    <li>인터넷이 약하거나 끊겨도 <b>마지막으로 본 일정·화면</b>이 열려요. 받아둔 음원은 그대로 들을 수 있어요.</li>
+    <li>인터넷이 되면 항상 최신 내용으로 바뀌어요.</li>
+  </ul>
+</section>
+
+<section id="faq">
+  <h2>❓ 문제 해결</h2>
+  <details><summary>화면이 예전 그대로예요 / 새 기능이 안 보여요</summary><p>새로고침하면 자동으로 새 버전을 받아요. 그래도 그대로면 브라우저를 완전히 닫았다가 다시 열어 주세요.</p></details>
+  <details><summary>홈에 "내 카드"가 비어 있어요</summary><p>🎤 대사 연습의 6번 카드에 이름·팀, 2번 카드에 배역을 넣어 주세요. 같은 휴대폰·같은 브라우저에서 해야 보여요.</p></details>
+  <details><summary>대사 진도가 다른 휴대폰에 안 보여요</summary><p>진도는 각자 휴대폰에만 기록돼요. 주로 쓰는 휴대폰에서 연습해 주세요.</p></details>
+  <details><summary>저장이 안 돼요 / "지금 저장하는 사람이 많아요"</summary><p>여러 명이 동시에 저장하면 잠깐 바빠요. 화면이 알아서 다시 시도하니 1~2분 뒤에 다시 해 주세요.</p></details>
+  <details><summary>음원·악보가 안 열려요</summary><p>처음 여는 곡은 몇 초 받아와요. 인터넷을 확인하고, 음악 탭의 🔄를 눌러 보세요.</p></details>
+</section>
+
+<footer>썸데이 8차 · IF Musical &nbsp;|&nbsp; <a href="./">허브로 돌아가기</a> · <a href="practice-guide.html">대사 연습 설명서</a></footer>
+</main>
+</body>
+</html>
