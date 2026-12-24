@@ -7,7 +7,7 @@ const CACHE = SP + 'kb-hub-v1';   // 이름은 그대로 (저장해 둔 정리�
 const LIBS = /^https:\/\/(fonts\.googleapis\.com|fonts\.gstatic\.com)\//;   // 글꼴만 (외부 도구 파일은 브라우저에 맡겨요)
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(['./', 'index.html', 'app.js', 'config.js', 'show.js', 'manifest.webmanifest', 'icon-192.png']).catch(() => {})));
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(['./', 'index.html', 'app.js', 'config.js', 'show.js', 'scriptlib.js', 'manifest.webmanifest', 'icon-192.png']).catch(() => {})));
   self.skipWaiting();
 });
 self.addEventListener('activate', e => {

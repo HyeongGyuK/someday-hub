@@ -21,7 +21,7 @@ const S = {
   cast:     { label:'캐스팅', sort:'no', fields:[['no','순서','text'],['role','배역','text'],['a',(SHOW.castCols || {}).a || 'A팀','text'],['b',(SHOW.castCols || {}).b || 'B팀','text'],['c',(SHOW.castCols || {}).c || 'C팀','text'],['all','전 팀 공통 (팀 구분 없을 때)','text'],['note','비고','text']] },
   shows:    { label:'공연일정', sort:'date', table:true, fields:[['date','날짜','date'],['time','시간','time'],['venue','장소','text'],['note','메모','text']] },
   feedback: { label:'건의함', hideTab:true, sort:'date', desc:true, hidden:['at'], fields:[['kind','종류','select:문제 신고|건의|질문'],['title','제목 (예: 아이폰에서 녹음이 안 돼요)','text'],['body','자세히 (어느 화면에서, 무엇을 눌렀더니 어떻게 됐는지)','textarea'],['who','이름','text'],['device','기기 (예: 아이폰 15 사파리)','text'],['status','처리','select:접수|확인 중|해결'],['date','날짜','date']] },
-  showday:  { label:'공연 당일', sort:'no', fields:[['kind','구분','select:콜타임|리허설·순서|의상|소품|퀵체인지|기타'],['date','날짜 (비우면 매회 공통)','date'],['time','시간 (예: 12:30)','text'],['title','내용','text'],['who',`배역·담당 (예: ${EX.who || '주인공'})`,'text'],['note','메모','textarea'],['no','순서 (정렬용 숫자)','text']] },
+  showday:  { label:'공연 당일', sort:'no', fields:[['kind','구분','select:콜타임|리허설·순서|의상|소품|퀵체인지|기타'],['date','날짜 (비우면 매회 공통)','date'],['time','시간 (예: 12:30)','text'],['title','내용','text'],['who',`배역·담당 (예: ${EX.who || '주인공'})`,'text'],['scene','장면 (언제 쓰는지)','text'],['note','메모','textarea'],['no','순서 (정렬용 숫자)','text']] },
   archive:  { label:'공연 기록', hideTab:true, sort:'date', desc:true, fields:[['kind','종류','select:사진·영상|커튼콜·순서|후기|자료|기타'],['date','날짜','date'],['title','제목 (예: 1/30 첫공 사진)','text'],['url','링크 (구글 포토·드라이브·유튜브)','url'],['body','내용','textarea'],['who','올린 사람','text']] },
   info:     { label:'정보·링크', sort:'label', drive:true, table:true, fields:[['label','항목','text'],['value','내용','text'],['url','링크','url']] },
 };
@@ -198,6 +198,7 @@ const sortedNotes = () => of('notes').slice().sort((a, b) => (!!b.data.pin - !!a
 let showT = null, wake = null;
 const isoToday = () => { const t = today(); return `${t.getFullYear()}-${pad2(t.getMonth() + 1)}-${pad2(t.getDate())}`; };
 function showModeOpen() {
+  loadScenes();
   let box = $('#showMode');
   if (!box) { box = document.createElement('div'); box.id = 'showMode'; document.body.appendChild(box); }
   box.classList.remove('hidden'); document.body.style.overflow = 'hidden';
@@ -214,13 +215,14 @@ function showModeOpen() {
     const left = next ? Math.max(0, at(next) - now) : 0, hh = Math.floor(left / 3600e3), mm = Math.floor(left % 3600e3 / 60e3), ss = Math.floor(left % 60e3 / 1000);
     let ck = {}; try { ck = JSON.parse(localStorage.getItem(SP + 'hub-check') || '{}'); } catch (e) {}
     const mineRows = todays.filter(i => i.data.kind !== '콜타임' && i.data.kind !== '리허설·순서' && (!mine.size || [...mine].some(r => String(i.data.who || '').includes(r)) || !i.data.who));
+    mineRows.sort((a, b) => (sceneIdx(a.data.scene) - sceneIdx(b.data.scene)) || String(a.data.no || '').localeCompare(String(b.data.no || ''), 'ko', { numeric: true }));
     const done = mineRows.filter(i => ck[i.id]).length;
     box.innerHTML = `<div class="sm-top"><b>🎭 ${esc(C.show || SHOW.en || '')} · 공연 모드</b><button class="sm-x" data-act="showModeClose">닫기 ✕</button></div>
       <div class="sm-clock">${pad2(now.getHours())}:${pad2(now.getMinutes())}<small>:${pad2(now.getSeconds())}</small></div>
       ${next ? `<div class="sm-next"><small>다음</small><b>${esc(next.data.time)} ${esc(next.data.title || '')}</b><span>${hh ? hh + '시간 ' : ''}${mm}분 ${pad2(ss)}초 남음</span></div>` : `<div class="sm-next"><small>오늘 남은 콜타임이 없어요</small></div>`}
       ${calls.length ? `<div class="sm-sec"><small>오늘 순서</small>${calls.map(i => `<div class="sm-row${at(i) <= now ? ' past' : ''}"><span>${esc(i.data.time)}</span>${esc(i.data.title || '')}</div>`).join('')}</div>` : ''}
       <div class="sm-sec"><small>${mine.size ? '내 준비물 · 의상 · 퀵체인지' : '준비물 · 의상 · 퀵체인지'} — ${done}/${mineRows.length} 완료</small>
-        ${mineRows.map(i => `<label class="sm-ck${ck[i.id] ? ' done' : ''}"><input type="checkbox" class="sdck" data-ck="${i.id}" ${ck[i.id] ? 'checked' : ''}><span><b>${esc(i.data.title || '')}</b><small>${esc([i.data.kind, i.data.who, i.data.note].filter(Boolean).join(' · '))}</small></span></label>`).join('') || '<div class="sm-row">공연 당일 탭에 의상·소품·퀵체인지를 넣으면 여기 체크리스트로 떠요.</div>'}</div>
+        ${mineRows.map(i => `<label class="sm-ck${ck[i.id] ? ' done' : ''}"><input type="checkbox" class="sdck" data-ck="${i.id}" ${ck[i.id] ? 'checked' : ''}><span><b>${esc(i.data.title || '')}</b><small>${esc([i.data.scene ? '🎬 ' + sceneName(i.data.scene) : '', i.data.kind, i.data.who, i.data.note].filter(Boolean).join(' · '))}</small></span></label>`).join('') || '<div class="sm-row">공연 당일 탭에 의상·소품·퀵체인지를 넣으면 여기 체크리스트로 떠요.</div>'}</div>
       <p class="sm-foot">화면이 꺼지지 않게 해 둘게요 · 체크는 이 휴대폰에만 저장돼요</p>`;
   };
   draw(); clearInterval(showT); showT = setInterval(() => { if (!document.activeElement || !document.activeElement.closest || !document.activeElement.closest('#showMode label')) draw(); }, 1000);
@@ -292,7 +294,7 @@ function shareText(i) {
   const d = i.data, sec = i.section;
   if (sec === 'notes') return `[${SK} 연습노트] ${d.pin ? '📌 ' : ''}${d.title || ''}\n${[fmt(d.date), d.who].filter(Boolean).join(' · ')}\n\n${d.body || ''}`;
   if (sec === 'schedule') return `[${SK} 연습 일정] ${fmt(d.date)} ${time(d)}\n${d.title || '연습'}${d.place ? ' · ' + d.place : ''}${schedNums(d).length ? '\n🎵 ' + schedNums(d).map(n => mcode(n) + ' ' + NUMS[n]).join(', ') : ''}${d.note ? '\n' + d.note : ''}`;
-  if (sec === 'showday') return `[공연 당일 · ${d.kind || '기타'}] ${d.time ? d.time + ' ' : ''}${d.title || ''}${d.who ? ' (' + d.who + ')' : ''}${d.date ? ' · ' + fmt(d.date) : ''}${d.note ? '\n' + d.note : ''}`;
+  if (sec === 'showday') return `[공연 당일 · ${d.kind || '기타'}] ${d.time ? d.time + ' ' : ''}${d.title || ''}${d.who ? ' (' + d.who + ')' : ''}${d.scene ? ' · 🎬 ' + sceneName(d.scene) : ''}${d.date ? ' · ' + fmt(d.date) : ''}${d.note ? '\n' + d.note : ''}`;
   if (sec === 'videos') return `[${SK} 연습영상] ${fmt(d.date)} ${d.title || ''}\n${d.url || ''}${d.marks ? '\n' + parseMarks(d.marks).map(m => '⏱ ' + m.t + ' ' + m.label).join('\n') : ''}`;
   if (sec === 'archive') return `[${SK} 공연 기록] ${d.title || ''}${d.date ? ' · ' + fmt(d.date) : ''}\n${d.url || ''}${d.body ? '\n' + d.body : ''}`;
   return `${d.title || ''}`;
@@ -403,8 +405,33 @@ const folderBtn = () => { const f = safeUrl(one('settings')?.data.folder); retur
 // 팀 구분 없는 배역: '전 팀 공통' 칸이 있거나, A·B·C 이름이 모두 같을 때
 const common = d => d.all || (d.a && d.a === d.b && d.a === d.c ? d.a : '');
 const TEAM = [['a','A팀','앙상블 B'],['b','B팀','앙상블 C'],['c','C팀','앙상블 A']];
-let castTeam = 'all', sdMine = false;
-try { castTeam = localStorage.getItem(SP + 'hub-team') || ({ A: 'a', B: 'b', C: 'c' })[me().team] || 'all'; sdMine = localStorage.getItem(SP + 'hub-sdmine') === '1'; } catch (e) {}
+let castTeam = 'all', sdMine = false, sdScene = false;
+// ---- 장면 목록 (동선·대본 정리본의 탭 이름) — 공연 당일 시트를 장면 순서로 보기 ----
+let SCENES = [], scenesAsked = false;
+async function loadScenes() {
+  if (scenesAsked) return; scenesAsked = true;
+  try {
+    await stagingPrepare();
+    let st = null;
+    try { if (window.__STAGING_SHARED_JSON__) st = JSON.parse(window.__STAGING_SHARED_JSON__); } catch (e) {}
+    let file = null; try { file = stagingState(await (await fetch('staging.html?v=' + STAGING_V)).text()); } catch (e) {}
+    if (!st || (file && (+file.lastSavedAt || 0) > (+st.lastSavedAt || 0))) st = file || st;
+    SCENES = ((st && st.tabs) || []).map(t => htmlToText(t.tabName || t.title || '')).filter(Boolean);
+    const f = S.showday.fields.find(x => x[0] === 'scene');
+    if (f && SCENES.length) f[2] = 'select:|' + SCENES.join('|');
+    if (location.hash.startsWith('#showday')) render();
+  } catch (e) {}
+}
+const sceneNo = v => { const m = String(v || '').match(/#?\s*(\d{1,2})/); return m ? +m[1] : null; };
+// 장면 칸 값 → 정리본 순서 (이름이 그대로 같거나, 같은 번호로 시작하면)
+const sceneIdx = v => {
+  if (!v) return -1;
+  let k = SCENES.indexOf(v); if (k >= 0) return k;
+  const n = sceneNo(v); if (n === null) return 999;
+  k = SCENES.findIndex(t => sceneNo(t) === n); return k >= 0 ? k : 500 + n;
+};
+const sceneName = v => { const k = sceneIdx(v); return k >= 0 && k < SCENES.length ? SCENES[k] : v; };
+try { castTeam = localStorage.getItem(SP + 'hub-team') || ({ A: 'a', B: 'b', C: 'c' })[me().team] || 'all'; sdMine = localStorage.getItem(SP + 'hub-sdmine') === '1'; sdScene = localStorage.getItem(SP + 'hub-sdscene') === '1'; } catch (e) {}
 const RENDER = {
   cast: list => {
     const shown = castTeam === 'all' ? TEAM : TEAM.filter(t => t[0] === castTeam);
@@ -423,7 +450,7 @@ const RENDER = {
   videos: list => list.map(i => { const mk = parseMarks(i.data.marks); return `<div class="row" data-row="${i.id}"><div class="main"><b>${esc(i.data.title || '연습 영상')}</b><small>${esc(fmt(i.data.date))}</small><div>${link(i.data.url)}${numsIn(i.data.numbers).map(n => `<a class="file" href="#score:${n}">🎵 ${mcode(n)} ${esc(NUMS[n])}</a>`).join(' ')}</div>
     <div class="marks">${mk.map(m => `<button class="mk" data-act="seek" data-id="${i.id}" data-s="${m.s}"><b>${m.t}</b> ${esc(m.label)}</button>`).join('')}${authed && safeUrl(i.data.url) ? `<button class="mk add" data-act="markAdd" data-id="${i.id}">＋ 구간 메모</button>` : ''}</div></div>${shareBtn(i)}${acts(i)}</div>`; }).join(''),
   archive: list => { const KINDS = ['사진·영상', '커튼콜·순서', '후기', '자료', '기타']; const groups = KINDS.concat([...new Set(list.map(i => i.data.kind).filter(k => k && !KINDS.includes(k)))]).map(k => [k, list.filter(i => (i.data.kind || '기타') === k)]).filter(g => g[1].length);
-    return groups.map(([k, g]) => `<div class=SP + "grp"><div class=SP + "k">${esc(k)} <small>${g.length}</small></div>${g.map(i => `<div class="row note"><div class="main"><b>${esc(i.data.title || '제목 없음')}</b><small>${esc([i.data.date ? fmt(i.data.date) : '', i.data.who].filter(Boolean).join(' · '))}</small>${i.data.body ? `<div class="nbody">${linkify(i.data.body)}</div>` : ''}<div>${link(i.data.url)}</div></div>${shareBtn(i)}${acts(i)}</div>`).join('')}</div>`).join(''); },
+    return groups.map(([k, g]) => `<div class="sd-grp"><div class="sd-k">${esc(k)} <small>${g.length}</small></div>${g.map(i => `<div class="row note"><div class="main"><b>${esc(i.data.title || '제목 없음')}</b><small>${esc([i.data.date ? fmt(i.data.date) : '', i.data.who].filter(Boolean).join(' · '))}</small>${i.data.body ? `<div class="nbody">${linkify(i.data.body)}</div>` : ''}<div>${link(i.data.url)}</div></div>${shareBtn(i)}${acts(i)}</div>`).join('')}</div>`).join(''); },
   notes: list => list.slice().sort((a, b) => (!!b.data.pin - !!a.data.pin) || String(iso(b.data.date) || '').localeCompare(String(iso(a.data.date) || '')) || (+(b.data.at || 0) - +(a.data.at || 0))).map(i => `<div class="row note${i.data.pin ? ' pin' : ''}"><div class="main">
     <b>${i.data.pin ? '📌 ' : ''}${isNew(i) ? '<span class="newb">NEW</span> ' : ''}${esc(i.data.title || '제목 없음')}</b>
     <small>${esc(fmt(i.data.date))}${i.data.who ? ' · ' + esc(i.data.who) : ''}</small>
@@ -439,11 +466,16 @@ const RENDER = {
     const rows = list.filter(i => !onlyMine || isMineRow(i.data) || !i.data.who);
     const groups = KINDS.concat([...new Set(rows.map(i => i.data.kind).filter(k => k && !KINDS.includes(k)))]).map(k => [k, rows.filter(i => (i.data.kind || '기타') === k)]).filter(g => g[1].length);
     const key = x => `${iso(x.data.date) || '0'} ${String(hm(x.data.time) ? pad2(hm(x.data.time)[0]) + pad2(hm(x.data.time)[1]) : '9999')} ${String(x.data.no || '').padStart(4, '0')}`;
-    const grpHtml = groups.map(([k, g]) => `<div class=SP + "grp"><div class=SP + "k">${esc(k)} <small>${g.length}</small></div>${g.sort((a, b) => key(a).localeCompare(key(b))).map(i => `<div class="row sd${checked[i.id] ? ' done' : ''}${isMineRow(i.data) ? ' minerow' : ''}">
+    const sceneGroups = () => {
+      const ws = rows.filter(i => i.data.scene), wo = rows.filter(i => !i.data.scene);
+      const names = [...new Set(ws.map(i => sceneName(i.data.scene)))].sort((a, b) => sceneIdx(a) - sceneIdx(b));
+      return [...(wo.length ? [['공연 전 · 장면 상관없이', wo]] : []), ...names.map(n => [n, ws.filter(i => sceneName(i.data.scene) === n)])];
+    };
+    const grpHtml = (sdScene ? sceneGroups() : groups).map(([k, g]) => `<div class="sd-grp"><div class="sd-k">${esc(k)} <small>${g.length}</small></div>${g.sort((a, b) => key(a).localeCompare(key(b))).map(i => `<div class="row sd${checked[i.id] ? ' done' : ''}${isMineRow(i.data) ? ' minerow' : ''}">
         <input type="checkbox" class="sdck" data-ck="${i.id}" ${checked[i.id] ? 'checked' : ''} aria-label="준비 완료">
-        <div class="main"><b>${i.data.time ? `<span class=SP + "t">${esc(i.data.time)}</span> ` : ''}${esc(i.data.title || '')}</b><small>${esc([i.data.date ? fmt(i.data.date) : '', i.data.who].filter(Boolean).join(' · '))}${i.data.note ? '\n' + esc(i.data.note) : ''}</small></div>${shareBtn(i)}${acts(i)}</div>`).join('')}</div>`).join('');
+        <div class="main"><b>${i.data.time ? `<span class="sd-t">${esc(i.data.time)}</span> ` : ''}${esc(i.data.title || '')}</b><small>${esc([sdScene ? i.data.kind : '', i.data.date ? fmt(i.data.date) : '', i.data.who, !sdScene && i.data.scene ? '🎬 ' + sceneName(i.data.scene) : ''].filter(Boolean).join(' · '))}${i.data.note ? '\n' + esc(i.data.note) : ''}</small></div>${shareBtn(i)}${acts(i)}</div>`).join('')}</div>`).join('');
     if (!list.length) return '<div class="empty">아직 내용이 없어요. 콜타임, 리허설 순서, 배역별 의상·소품·퀵체인지를 <b>+ 추가</b>로 넣어 주세요.<br><small>체크 표시는 각자 휴대폰에만 저장돼서, 공연 전 내 준비물 확인용으로 쓸 수 있어요.</small></div>';
-    return `<div class="teams"><button class="team-chip t-all" data-act="showMode" style="background:#141416;color:#f1efe9">🌙 공연 모드</button><button class="team-chip t-all" data-act="sdShareAll">📤 시트 통째로 공유</button>${mine.size ? `<button class="team-chip t-all" data-act="sdMine" aria-pressed="${!!onlyMine}">${onlyMine ? '내 배역만 보는 중' : '내 배역만 보기'}</button>` : ''}<span class="blank">☑ 체크는 이 기기에만 저장돼요 (공연 전 내 준비물 확인용)</span>${Object.keys(checked).length ? '<button class="mini" data-act="sdReset">체크 모두 풀기</button>' : ''}</div>` +
+    return `<div class="teams"><button class="team-chip t-all" data-act="showMode" style="background:#141416;color:#f1efe9">🌙 공연 모드</button><button class="team-chip t-all" data-act="sdShareAll">📤 시트 통째로 공유</button><button class="team-chip t-all" data-act="sdScene" aria-pressed="${sdScene}">${sdScene ? '🎬 장면 순서로 보는 중' : '🎬 장면 순서로 보기'}</button>${mine.size ? `<button class="team-chip t-all" data-act="sdMine" aria-pressed="${!!onlyMine}">${onlyMine ? '내 배역만 보는 중' : '내 배역만 보기'}</button>` : ''}<span class="blank">☑ 체크는 이 기기에만 저장돼요 (공연 전 내 준비물 확인용)</span>${Object.keys(checked).length ? '<button class="mini" data-act="sdReset">체크 모두 풀기</button>' : ''}</div>` +
       (grpHtml || '<div class="empty">내 배역에 해당하는 항목이 없어요.</div>');
   },
 };
@@ -593,6 +625,7 @@ function renderScore(sub) {
     <div id="scoreLinks">${links}</div>`;
 }
 function renderPage(sec, sub) {
+  if (sec === 'showday') loadScenes();
   if (sec === 'score') return renderScore(sub);
   if (S[sec].custom) return renderEmbed(sec, sub);
   const s = S[sec], list = sorted(sec);
@@ -730,6 +763,7 @@ document.addEventListener('click', e => {
      stgWindow: async () => { await stagingPrepare(); window.open('staging.html?v=' + STAGING_V, '_blank'); },
      restore: async () => { b.disabled = true; b.textContent = '되돌리는 중…'; try { await api({ action: 'restore', trashId: b.dataset.trash }); await load(); b.textContent = '✅ 되돌렸어요'; setTimeout(() => trashFill && trashFill(), 900); } catch (err) { b.disabled = false; b.textContent = '되돌리기'; alert(err.message); } },
      practiceScene: () => { try { localStorage.setItem(SP + 'lp-scene', JSON.stringify(b.dataset.scene)); } catch (e) {} const fr = $('#page iframe[data-sec="practice"]'); if (fr) fr.remove(); location.hash = 'practice'; },
+     sdScene: () => { sdScene = !sdScene; try { localStorage.setItem(SP + 'hub-sdscene', sdScene ? '1' : '0'); } catch (e) {} render(); },
      sdMine: () => { sdMine = !sdMine; try { localStorage.setItem(SP + 'hub-sdmine', sdMine ? '1' : '0'); } catch (e) {} render(); },
      sdReset: () => { if (confirm('이 기기의 체크를 모두 풀까요?')) { try { localStorage.removeItem(SP + 'hub-check'); } catch (e) {} render(); } }})[b.dataset.act]?.();
 });
